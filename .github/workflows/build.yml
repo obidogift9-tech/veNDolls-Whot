@@ -36,13 +36,10 @@ jobs:
             echo "android folder already exists, skip flutter create"
           fi
 
-      - name: Patch Gradle, Manifest, AdMob, Name, Icon, Kotlin, Null-fix
+      - name: Patch Gradle, Manifest, AdMob, Name, Icon, Kotlin
         run: |
           python3 - << 'PY'
           import pathlib, re
-          # --- Do NOT restore main.dart - new main.dart already has found!. fix ---
-          main = pathlib.Path('lib/main.dart')
-          # --- Patch AndroidManifest: name + AdMob ---
           manifest = pathlib.Path('android/app/src/main/AndroidManifest.xml')
           if manifest.exists():
               m = manifest.read_text()
@@ -51,7 +48,6 @@ jobs:
                   m = m.replace('</application>', '    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-2915550937953858~3169907946" />\n    </application>')
               manifest.write_text(m)
               print("patched AndroidManifest")
-          # --- Patch app/build.gradle.kts ---
           p3 = pathlib.Path('android/app/build.gradle.kts')
           t3 = p3.read_text()
           t3 = re.sub(r'minSdk\s*=\s*flutter\.minSdkVersion', 'minSdk = 24', t3)
@@ -66,7 +62,6 @@ jobs:
               t3 = t3.replace('namespace = "com.ucha.vendolls"', 'namespace = "com.ucha.vendolls"\n    ndkVersion = "27.0.12077973"')
           p3.write_text(t3)
           print("patched app build.gradle.kts")
-          # --- Patch settings.gradle.kts: Kotlin 2.2.0 for flutter_tts ---
           p4 = pathlib.Path('android/settings.gradle.kts')
           if p4.exists():
               t4 = p4.read_text()
@@ -83,7 +78,7 @@ jobs:
           print(p3.read_text()[:2000])
           PY
 
-            - name: Patch pubspec for icon
+      - name: Patch pubspec for icon
         run: |
           python3 - << 'PY'
           import pathlib
