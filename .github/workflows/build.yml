@@ -19,6 +19,16 @@ jobs:
           flutter-version: '3.29.0'
           channel: 'stable'
           cache: true
+      - name: Create missing Android folder
+        run: |
+          cp lib/main.dart /tmp/main.dart.bak
+          cp pubspec.yaml /tmp/pubspec.bak
+          cp icon.png /tmp/icon.bak || true
+          flutter create . --platforms=android --project-name veNDolls_whot --org com.ucha.vendolls || true
+          cp /tmp/main.dart.bak lib/main.dart
+          cp /tmp/pubspec.bak pubspec.yaml
+          cp /tmp/icon.bak icon.png || true
+          ls -la android/
       - name: Fix settings.gradle.kts
         run: |
           cat > android/settings.gradle.kts <<'EOF'
