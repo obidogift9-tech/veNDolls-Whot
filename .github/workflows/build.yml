@@ -21,14 +21,15 @@ jobs:
           cache: true
       - name: Create missing Android folder
         run: |
-          cp lib/main.dart /tmp/main.dart.bak
-          cp pubspec.yaml /tmp/pubspec.bak
+          cp lib/main.dart /tmp/main.dart.bak || true
+          cp pubspec.yaml /tmp/pubspec.bak || true
           cp icon.png /tmp/icon.bak || true
-          flutter create . --platforms=android --project-name veNDolls_whot --org com.ucha.vendolls || true
-          cp /tmp/main.dart.bak lib/main.dart
-          cp /tmp/pubspec.bak pubspec.yaml
+          ls -la || true
+          flutter create . --platforms=android --project-name vendolls_whot --org com.ucha.vendolls || true
+          cp /tmp/main.dart.bak lib/main.dart || true
+          cp /tmp/pubspec.bak pubspec.yaml || true
           cp /tmp/icon.bak icon.png || true
-          ls -la android/
+          ls -la android/ || true
       - name: Fix settings.gradle.kts
         run: |
           cat > android/settings.gradle.kts <<'EOF'
