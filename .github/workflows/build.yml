@@ -31,6 +31,14 @@ jobs:
           cp /tmp/icon.bak icon.png || true
           ls -la android/ || true
           cat android/settings.gradle.kts || true
+      - name: Fix null label and NDK
+        run: |
+          python3 -c "import pathlib; p=pathlib.Path('lib/main.dart'); t=p.read_text(); t=t.replace('found.label', \"(found?.label ?? '')\"); p.write_text(t); print('patched label')"
+          grep -o "(found?.label ?? '')" lib/main.dart | wc -l || true
+          python3 -c "import pathlib; p=pathlib.Path('android/app/build.gradle.kts'); t=p.read_text(); 
+          t=t.replace('ndkVersion = \"27.0.12077973\"', ''); 
+          t=t.replace('android {', 'android {\n    ndkVersion = \"27.0.12077973\"', 1); p.write_text(t); print('patched ndk')"
+          grep -n "ndkVersion" android/app/build.gradle.kts || true
       - name: Fix MainActivity label
         run: |
           sed -i 's/android:label="[^"]*"/android:label="veNDolls-Whot"/g' android/app/src/main/AndroidManifest.xml || true
