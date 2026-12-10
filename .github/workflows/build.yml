@@ -83,16 +83,16 @@ jobs:
           print(p3.read_text()[:2000])
           PY
 
-      - name: Patch pubspec for icon
+            - name: Patch pubspec for icon
         run: |
           python3 - << 'PY'
           import pathlib
           p = pathlib.Path('pubspec.yaml')
           t = p.read_text()
-          if 'assets/icon.png' not in t:
-              t = t.replace('assets:', 'assets:\n    - assets/icon.png')
-              p.write_text(t)
-          print("pubspec checked")
+          t = t.replace('    - assets/icon.png\n', '')
+          t = t.replace('  assets:\n', '')
+          p.write_text(t)
+          print("pubspec cleaned - no missing asset")
           PY
 
       - name: Get packages
