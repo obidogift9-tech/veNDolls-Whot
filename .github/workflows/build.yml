@@ -10,14 +10,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
         with:
+          channel: stable
           flutter-version: '3.24.0'
-          channel: 'stable'
-      - name: Get packages
-        run: flutter pub get
-      - name: Build debug APK
-        run: flutter build apk --debug
+
+      - name: Create Android folder and build
+        run: |
+          cp lib/main.dart /tmp/main.dart.bak
+          cp pubspec.yaml /tmp/pubspec.bak
+          flutter create . --project-name vendolls_whot --org com.ucha.vendolls --platforms=android
+          cp /tmp/main.dart.bak lib/main.dart
+          cp /tmp/pubspec.bak pubspec.yaml
+          flutter pub get
+          flutter build apk --debug
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
