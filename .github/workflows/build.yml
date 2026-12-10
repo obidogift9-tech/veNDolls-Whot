@@ -40,19 +40,8 @@ jobs:
         run: |
           python3 - << 'PY'
           import pathlib, re
-          # --- Restore main.dart from backup if exists ---
-          bak = pathlib.Path('lib/main.dart.bak')
+          # --- Do NOT restore main.dart - new main.dart already has found!. fix ---
           main = pathlib.Path('lib/main.dart')
-          if bak.exists():
-              main.write_text(bak.read_text())
-              print("restored main.dart from backup")
-          # --- Auto-fix null-safety for found ---
-          _mt = main.read_text()
-          _mt = _mt.replace('found.label', 'found!.label').replace('found.number', 'found!.number').replace('found.shape', 'found!.shape').replace('found.isWhot', 'found!.isWhot')
-          # --- Avoid double !! if already fixed ---
-          _mt = _mt.replace('found!!.label', 'found!.label').replace('found!!.number', 'found!.number').replace('found!!.shape', 'found!.shape').replace('found!!.isWhot', 'found!.isWhot')
-          main.write_text(_mt)
-          print("patched main.dart found!. fix")
           # --- Patch AndroidManifest: name + AdMob ---
           manifest = pathlib.Path('android/app/src/main/AndroidManifest.xml')
           if manifest.exists():
