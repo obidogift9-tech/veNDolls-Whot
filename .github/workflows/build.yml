@@ -34,7 +34,6 @@ jobs:
         run: |
           cat > android/settings.gradle.kts <<'EOF'
           pluginManagement {
-            include ':app'
             repositories {
               google()
               mavenCentral()
