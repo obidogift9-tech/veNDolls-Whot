@@ -56,20 +56,22 @@ jobs:
           print('patched pubspec, removed icon.png asset')
           p3 = pathlib.Path('android/app/build.gradle.kts')
           t3 = p3.read_text()
+          print('BEFORE:')
+          print(t3[:2000])
+          # Replace Flutter variables direct - this is the real fix
+          t3 = t3.replace('flutter.minSdkVersion', '24')
+          t3 = t3.replace('flutter.compileSdkVersion', '36')
+          t3 = t3.replace('flutter.ndkVersion', '"27.0.12077973"')
           t3 = t3.replace('compileSdk = 35', 'compileSdk = 36')
-          t3 = t3.replace('compileSdkVersion 35', 'compileSdkVersion 36')
           t3 = re.sub(r'minSdk\s*=\s*\d+', 'minSdk = 24', t3)
           t3 = re.sub(r'minSdkVersion\s*=\s*\d+', 'minSdkVersion = 24', t3)
-          t3 = re.sub(r'minSdkVersion\s+\d+', 'minSdkVersion 24', t3)
-          if 'ndkVersion' in t3:
-              t3 = re.sub(r'ndkVersion\s*=\s*"[^"]*"', 'ndkVersion = "27.0.12077973"', t3)
-              t3 = re.sub(r'ndkVersion\s*=\s*flutter\.ndkVersion', 'ndkVersion = "27.0.12077973"', t3)
-          else:
-              t3 = t3.replace('android {', 'android {\n    ndkVersion = "27.0.12077973"', 1)
+          t3 = re.sub(r'ndkVersion\s*=\s*"[^"]*"', 'ndkVersion = "27.0.12077973"', t3)
           p3.write_text(t3)
+          print('AFTER:')
+          print(t3[:2000])
           print('patched gradle - compileSdk 36, minSdk 24, ndk 27')
           PY
-          echo "--- gradle ---"
+          echo "--- gradle check ---"
           grep -n "compileSdk\|minSdk\|ndkVersion" android/app/build.gradle.kts || true
           ls -lh icon.png || true
       - name: Fix MainActivity label
