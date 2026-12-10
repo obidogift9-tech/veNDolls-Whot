@@ -21,24 +21,55 @@ jobs:
           cache: true
       - name: Create missing Android folder
         run: |
-          cp lib/main.dart /tmp/main.dart.bak || true
-          cp pubspec.yaml /tmp/pubspec.bak || true
-          cp icon.png /tmp/icon.bak || true
-          ls -la || true
-          flutter create . --platforms=android --project-name vendolls_whot --org com.ucha.vendolls || true
-          cp /tmp/main.dart.bak lib/main.dart || true
-          cp /tmp/pubspec.bak pubspec.yaml || true
-          cp /tmp/icon.bak icon.png || true
+          ls -la
+          ls -la icon.png || echo "NO icon.png in root"
+          if [ ! -d "android" ]; then
+            cp lib/main.dart /tmp/main.dart.bak || true
+            cp pubspec.yaml /tmp/pubspec.bak || true
+            cp icon.png /tmp/icon.bak || true
+            flutter create . --platforms=android --project-name vendolls_whot --org com.ucha.vendolls || true
+            cp /tmp/main.dart.bak lib/main.dart || true
+            cp /tmp/pubspec.bak pubspec.yaml || true
+            cp /tmp/icon.bak icon.png || true
+          else
+            echo "android folder already exists, skip flutter create"
+          fi
           ls -la android/ || true
-          cat android/settings.gradle.kts || true
-      - name: Fix null label and NDK
+      - name: Fix null label NDK SDK and icon asset
         run: |
-          python3 -c "import pathlib; p=pathlib.Path('lib/main.dart'); t=p.read_text(); t=t.replace('found.label', \"(found?.label ?? '')\"); p.write_text(t); print('patched label')"
-          grep -o "(found?.label ?? '')" lib/main.dart | wc -l || true
-          python3 -c "import pathlib; p=pathlib.Path('android/app/build.gradle.kts'); t=p.read_text(); 
-          t=t.replace('ndkVersion = \"27.0.12077973\"', ''); 
-          t=t.replace('android {', 'android {\n    ndkVersion = \"27.0.12077973\"', 1); p.write_text(t); print('patched ndk')"
-          grep -n "ndkVersion" android/app/build.gradle.kts || true
+          python3 << 'PY'
+          import pathlib, re
+          p = pathlib.Path('lib/main.dart')
+          t = p.read_text()
+          t = t.replace('found.label', "(found?.label ?? '')")
+          p.write_text(t)
+          print('patched main.dart')
+          p2 = pathlib.Path('pubspec.yaml')
+          t2 = p2.read_text()
+          lines = t2.splitlines()
+          new_lines = []
+          for line in lines:
+              if line.strip() == '- icon.png':
+                  continue
+              new_lines.append(line)
+          p2.write_text("\n".join(new_lines) + "\n")
+          print('patched pubspec, removed icon.png asset')
+          p3 = pathlib.Path('android/app/build.gradle.kts')
+          t3 = p3.read_text()
+          t3 = t3.replace('compileSdk = 35', 'compileSdk = 36')
+          t3 = t3.replace('compileSdkVersion 35', 'compileSdkVersion 36')
+          if 'ndkVersion' in t3:
+              t3 = re.sub(r'ndkVersion\s*=\s*"[^"]*"', 'ndkVersion = "27.0.12077973"', t3)
+          else:
+              t3 = t3.replace('android {', 'android {\n    ndkVersion = "27.0.12077973"', 1)
+          p3.write_text(t3)
+          print('patched gradle')
+          PY
+          echo "--- pubspec assets ---"
+          grep -A 10 "assets:" pubspec.yaml || true
+          echo "--- gradle ---"
+          grep -n "compileSdk\|ndkVersion" android/app/build.gradle.kts || true
+          ls -lh icon.png || true
       - name: Fix MainActivity label
         run: |
           sed -i 's/android:label="[^"]*"/android:label="veNDolls-Whot"/g' android/app/src/main/AndroidManifest.xml || true
