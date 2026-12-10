@@ -31,6 +31,7 @@ jobs:
           cp /tmp/main.dart.bak lib/main.dart
           cp /tmp/pubspec.bak pubspec.yaml
           sed -i 's/gradle-7.6.3-all.zip/gradle-8.5-all.zip/' android/gradle/wrapper/gradle-wrapper.properties
+          sed -i 's/found\.label/found!.label/g' lib/main.dart
           flutter pub get
           flutter build apk --debug
 
