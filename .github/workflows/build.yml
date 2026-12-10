@@ -1,4 +1,4 @@
-name: Build veNDolls-Whot
+name: Update build.yml
 
 on:
   push:
@@ -9,94 +9,105 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
-      - uses: subosito/flutter-action@v2
+
+      - name: Setup Flutter 3.35.1
+        uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.29.0'
+          flutter-version: '3.35.1'
           channel: 'stable'
           cache: true
-      - name: Create missing Android folder
+
+      - name: Flutter doctor
+        run: flutter doctor -v
+
+      - name: Ensure Android project exists
         run: |
-          ls -la
-          ls -la icon.png || echo "NO icon.png in root"
           if [ ! -d "android" ]; then
-            cp lib/main.dart /tmp/main.dart.bak || true
-            cp pubspec.yaml /tmp/pubspec.bak || true
-            cp icon.png /tmp/icon.bak || true
-            flutter create . --platforms=android --project-name vendolls_whot --org com.ucha.vendolls || true
-            cp /tmp/main.dart.bak lib/main.dart || true
-            cp /tmp/pubspec.bak pubspec.yaml || true
-            cp /tmp/icon.bak icon.png || true
+            flutter create --project-name vendolls_whot --org com.ucha.vendolls --platforms android --android-language kotlin --template app .
           else
             echo "android folder already exists, skip flutter create"
           fi
-          ls -la android/ || true
-      - name: Fix null label NDK SDK minSdk and icon asset
+
+      - name: Patch Gradle, Manifest, AdMob, Name, Icon, Kotlin
         run: |
-          python3 << 'PY'
+          python3 - << 'PY'
           import pathlib, re
-          p = pathlib.Path('lib/main.dart')
-          t = p.read_text()
-          t = t.replace('found.label', "(found?.label ?? '')")
-          p.write_text(t)
-          print('patched main.dart')
-          p2 = pathlib.Path('pubspec.yaml')
-          t2 = p2.read_text()
-          lines = t2.splitlines()
-          new_lines = []
-          for line in lines:
-              if line.strip() == '- icon.png':
-                  continue
-              new_lines.append(line)
-          p2.write_text("\n".join(new_lines) + "\n")
-          print('patched pubspec, removed icon.png asset')
+          # --- Restore main.dart from backup if exists ---
+          bak = pathlib.Path('lib/main.dart.bak')
+          main = pathlib.Path('lib/main.dart')
+          if bak.exists():
+              main.write_text(bak.read_text())
+              print("restored main.dart from backup")
+          # --- Patch AndroidManifest: name + AdMob ---
+          manifest = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          if manifest.exists():
+              m = manifest.read_text()
+              m = re.sub(r'android:label="[^"]*"', 'android:label="veNDolls-Whot"', m)
+              if 'ca-app-pub-2915550937953858~3169907946' not in m:
+                  m = m.replace('</application>', '    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-2915550937953858~3169907946" />\n    </application>')
+              manifest.write_text(m)
+              print("patched AndroidManifest")
+          # --- Patch app/build.gradle.kts ---
           p3 = pathlib.Path('android/app/build.gradle.kts')
           t3 = p3.read_text()
-          print('BEFORE:')
-          print(t3[:2000])
-          # Replace Flutter variables direct - this is the real fix
-          t3 = t3.replace('flutter.minSdkVersion', '24')
-          t3 = t3.replace('flutter.compileSdkVersion', '36')
-          t3 = t3.replace('flutter.ndkVersion', '"27.0.12077973"')
-          t3 = t3.replace('compileSdk = 35', 'compileSdk = 36')
+          t3 = re.sub(r'minSdk\s*=\s*flutter\.minSdkVersion', 'minSdk = 24', t3)
+          t3 = re.sub(r'minSdkVersion\s+\d+', 'minSdkVersion 24', t3)
           t3 = re.sub(r'minSdk\s*=\s*\d+', 'minSdk = 24', t3)
-          t3 = re.sub(r'minSdkVersion\s*=\s*\d+', 'minSdkVersion = 24', t3)
-          t3 = re.sub(r'ndkVersion\s*=\s*"[^"]*"', 'ndkVersion = "27.0.12077973"', t3)
+          t3 = re.sub(r'compileSdk\s*=\s*flutter\.compileSdkVersion', 'compileSdk = 36', t3)
+          t3 = re.sub(r'compileSdkVersion\s+\d+', 'compileSdkVersion 36', t3)
+          t3 = re.sub(r'compileSdk\s*=\s*\d+', 'compileSdk = 36', t3)
+          t3 = re.sub(r'ndkVersion\s*=\s*"[^"]+"', 'ndkVersion = "27.0.12077973"', t3)
+          t3 = re.sub(r'ndkVersion\s*=\s*flutter\.ndkVersion', 'ndkVersion = "27.0.12077973"', t3)
+          if 'ndkVersion' not in t3:
+              t3 = t3.replace('namespace = "com.ucha.vendolls"', 'namespace = "com.ucha.vendolls"\n    ndkVersion = "27.0.12077973"')
           p3.write_text(t3)
-          print('AFTER:')
-          print(t3[:2000])
-          print('patched gradle - compileSdk 36, minSdk 24, ndk 27')
+          print("patched app build.gradle.kts")
+          # --- Patch settings.gradle.kts: Kotlin 2.2.0 for flutter_tts ---
+          p4 = pathlib.Path('android/settings.gradle.kts')
+          if p4.exists():
+              t4 = p4.read_text()
+              t4 = re.sub(r'org\.jetbrains\.kotlin\.android"\) version "[^"]+"', 'org.jetbrains.kotlin.android") version "2.2.0"', t4)
+              t4 = t4.replace('"1.8.0"', '"2.2.0"')
+              t4 = t4.replace('"2.0.21"', '"2.2.0"')
+              t4 = t4.replace('version "1.8.0"', 'version "2.2.0"')
+              t4 = t4.replace('version "2.0.21"', 'version "2.2.0"')
+              p4.write_text(t4)
+              print("patched settings - kotlin 2.2.0")
+          else:
+              print("settings.gradle.kts not found - skip")
+          print("AFTER:")
+          print(p3.read_text()[:2000])
           PY
-          echo "--- gradle check ---"
-          grep -n "compileSdk\|minSdk\|ndkVersion" android/app/build.gradle.kts || true
-          ls -lh icon.png || true
-      - name: Fix MainActivity label
+
+      - name: Patch pubspec for icon
         run: |
-          sed -i 's/android:label="[^"]*"/android:label="veNDolls-Whot"/g' android/app/src/main/AndroidManifest.xml || true
-          grep -n "android:label" android/app/src/main/AndroidManifest.xml || true
-      - name: Fix AdMob App ID
-        run: |
-          mkdir -p android/app/src/main/res/values
-          cat > android/app/src/main/res/values/admob.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <resources>
-            <string name="admob_app_id">ca-app-pub-2915550937953858~3169907946</string>
-          </resources>
-          EOF
+          python3 - << 'PY'
+          import pathlib
+          p = pathlib.Path('pubspec.yaml')
+          t = p.read_text()
+          if 'assets/icon.png' not in t:
+              t = t.replace('assets:', 'assets:\n    - assets/icon.png')
+              p.write_text(t)
+          print("pubspec checked")
+          PY
+
       - name: Get packages
         run: flutter pub get
-      - name: Generate launcher icons
-        run: flutter pub run flutter_launcher_icons || true
-      - name: Analyze
-        run: flutter analyze || true
-      - name: Build APK
-        run: flutter build apk --debug
+
+      - name: Build APK release
+        run: flutter build apk --release
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: vendolls-whot-build2-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
