@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:audioplayers/audioplayers.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -60,30 +61,35 @@ String suitShape(String suit) {
   return '●';
 }
 
-// ===== SOUND - LOUD + VIBRATION =====
-void playClick() {
+// ===== SOUND - REAL LOUD SOUND =====
+Future<void> playClick() async {
   HapticFeedback.heavyImpact();
-  SystemSound.play(SystemSoundType.click);
-  SystemSound.play(SystemSoundType.alert);
-  Future.delayed(const Duration(milliseconds: 120), () {
+  try {
+    final p = AudioPlayer();
+    await p.play(UrlSource('https://actions.google.com/sounds/v1/ui/click.ogg'));
+  } catch (e) {
     SystemSound.play(SystemSoundType.click);
-  });
+  }
 }
 
-void playPick() {
+Future<void> playPick() async {
   HapticFeedback.mediumImpact();
-  SystemSound.play(SystemSoundType.click);
+  try {
+    final p = AudioPlayer();
+    await p.play(UrlSource('https://actions.google.com/sounds/v1/ui/click.ogg'));
+  } catch (e) {
+    SystemSound.play(SystemSoundType.click);
+  }
 }
 
-void playWin() {
+Future<void> playWin() async {
   HapticFeedback.heavyImpact();
-  SystemSound.play(SystemSoundType.alert);
-  Future.delayed(const Duration(milliseconds: 200), () {
+  try {
+    final p = AudioPlayer();
+    await p.play(UrlSource('https://actions.google.com/sounds/v1/cartoon/cheer.ogg'));
+  } catch (e) {
     SystemSound.play(SystemSoundType.alert);
-  });
-  Future.delayed(const Duration(milliseconds: 400), () {
-    SystemSound.play(SystemSoundType.alert);
-  });
+  }
 }
 
 void playLose() {
@@ -189,9 +195,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Container(
                     height: 220,
                     width: double.infinity,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Colors.amber, width: 3),
-                    ),
+                    decoration: BoxDecoration(border: Border.all(color: Colors.amber, width: 3)),
                     child: Image.asset('assets/board.png', fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
                         color: Colors.green[900],
@@ -220,12 +224,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      _stakeChip('FREE', 0),
-                      _stakeChip('₦100', 100),
-                      _stakeChip('₦500', 500),
-                      _stakeChip('₦1000', 1000),
-                    ],
+                    children: [_stakeChip('FREE', 0), _stakeChip('₦100', 100), _stakeChip('₦500', 500), _stakeChip('₦1000', 1000)],
                   ),
                   const SizedBox(height: 14),
                   Padding(
@@ -276,7 +275,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-// ===== GAME SCREEN =====
 class GameScreen extends StatefulWidget {
   final int stake;
   final Function(bool) onGameEnd;
@@ -315,7 +313,6 @@ class _GameScreenState extends State<GameScreen> {
 
   bool canPlay(WhotCard card) {
     if (card.isWhot) return true;
-    // If top is Whot, must follow chosen shape
     if (topCard.isWhot) {
       if (chosenShape.isEmpty) return true;
       return card.suit == chosenShape;
@@ -331,7 +328,6 @@ class _GameScreenState extends State<GameScreen> {
       setState(() => message = 'Cannot play ${card.suit} ${card.number}. Tap PICK or matching card.');
       return;
     }
-    // 20 = WHOT - MUST CHOOSE SHAPE FIRST
     if (card.isWhot) {
       playClick();
       showChooseShape(index);
@@ -389,7 +385,6 @@ class _GameScreenState extends State<GameScreen> {
 
   void computerTurn() {
     if (gameOver) return;
-    // Computer finds playable card
     int found = -1;
     for (int i = 0; i < compCards.length; i++) {
       if (canPlay(compCards[i])) { found = i; break; }
@@ -403,7 +398,6 @@ class _GameScreenState extends State<GameScreen> {
     topCard = card;
     playPick();
     if (card.isWhot) {
-      // Computer chooses a shape it has most
       String best = 'Star';
       int bestCount = -1;
       for (var s in ['Circle', 'Triangle', 'Square', 'Star']) {
@@ -462,43 +456,19 @@ class _GameScreenState extends State<GameScreen> {
         children: [
           const SizedBox(height: 10),
           const Text('Computer', style: TextStyle(color: Colors.white, fontSize: 18)),
-          SizedBox(
-            height: 90,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: compCards.length,
-              itemBuilder: (_, i) => _backCard(),
-            ),
-          ),
+          SizedBox(height: 90, child: ListView.builder(scrollDirection: Axis.horizontal, itemCount: compCards.length, itemBuilder: (_, i) => _backCard())),
           const SizedBox(height: 16),
           const Text('TOP CARD', style: TextStyle(color: Colors.white70)),
           _frontCard(topCard, null),
           if (topCard.isWhot && chosenShape.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text('Chosen: $chosenShape ${suitShape(chosenShape)}', style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 16)),
-            ),
+            Padding(padding: const EdgeInsets.only(top: 6), child: Text('Chosen: $chosenShape ${suitShape(chosenShape)}', style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 16))),
           const SizedBox(height: 10),
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 12),
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(12)),
-            child: Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 16)),
-          ),
+          Container(margin: const EdgeInsets.symmetric(horizontal: 12), padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(12)), child: Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 16))),
           const SizedBox(height: 12),
-          ElevatedButton(
-            onPressed: pickCard,
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30))),
-            child: const Padding(padding: EdgeInsets.symmetric(horizontal: 24, vertical: 10), child: Text('PICK', style: TextStyle(color: Colors.black, fontSize: 20, fontWeight: FontWeight.bold))),
-          ),
+          ElevatedButton(onPressed: pickCard, style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30))), child: const Padding(padding: EdgeInsets.symmetric(horizontal: 24, vertical: 10), child: Text('PICK', style: TextStyle(color: Colors.black, fontSize: 20, fontWeight: FontWeight.bold)))),
           const SizedBox(height: 12),
           const Text('Your Cards - Tap to play', style: TextStyle(color: Colors.white)),
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: [for (int i = 0; i < myCards.length; i++) _frontCard(myCards[i], i)]),
-            ),
-          ),
+          Expanded(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (int i = 0; i < myCards.length; i++) _frontCard(myCards[i], i)]))),
           Text('Wins: $wins', style: const TextStyle(color: Colors.white)),
           const SizedBox(height: 10),
         ],
@@ -507,12 +477,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Widget _backCard() {
-    return Container(
-      width: 60, height: 80,
-      margin: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: Colors.purple, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.amber, width: 2)),
-      child: const Center(child: Text('W', style: TextStyle(color: Colors.white, fontSize: 28))),
-    );
+    return Container(width: 60, height: 80, margin: const EdgeInsets.all(4), decoration: BoxDecoration(color: Colors.purple, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.amber, width: 2)), child: const Center(child: Text('W', style: TextStyle(color: Colors.white, fontSize: 28))));
   }
 
   Widget _frontCard(WhotCard card, int? index) {
@@ -522,22 +487,13 @@ class _GameScreenState extends State<GameScreen> {
       child: Container(
         width: 75, height: 105,
         margin: const EdgeInsets.all(5),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: playable ? Colors.amber : Colors.amber, width: 3),
-          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.3), blurRadius: 6)],
-        ),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.amber, width: 3), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.3), blurRadius: 6)]),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text('${card.number}', style: TextStyle(color: suitColor(card.suit), fontSize: 18, fontWeight: FontWeight.bold)),
             Text(suitShape(card.suit), style: TextStyle(color: suitColor(card.suit), fontSize: 32)),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(color: Colors.amber, borderRadius: BorderRadius.circular(10)),
-              child: Text(card.suit, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-            ),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: Colors.amber, borderRadius: BorderRadius.circular(10)), child: Text(card.suit, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
           ],
         ),
       ),
