@@ -194,7 +194,7 @@ class _PlayScreenState extends State<PlayScreen> {
   late int wallet;
   String msg = 'Your turn - tap a card that matches suit or number';
   bool over = false;
-    void _click() { SystemSound.play(SystemSoundType.click); }
+    void _click() { SystemSound.play(SystemSoundType.alert); }
   void _winSound() { SystemSound.play(SystemSoundType.alert); }
 
   @override
