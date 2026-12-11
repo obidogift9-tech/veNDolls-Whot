@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -61,7 +62,32 @@ String suitShape(String suit) {
   return '●';
 }
 
-// ===== SOUND - REAL LOUD SOUND =====
+// ===== TALKING + SOUND =====
+final FlutterTts tts = FlutterTts();
+Future<void> speak(String text) async {
+  try {
+    await tts.setLanguage('en-NG');
+    await tts.setPitch(1.0);
+    await tts.setSpeechRate(0.5);
+    await tts.setVolume(1.0);
+    await tts.speak(text);
+  } catch (e) {
+    try {
+      await tts.setLanguage('en-US');
+      await tts.speak(text);
+    } catch (_) {}
+  }
+}
+
+String talkForCard(WhotCard c) {
+  if (c.isWhot) return 'Whot! Choose Shape';
+  if (c.number == 1) return 'Hold On';
+  if (c.number == 2) return 'Pick Two';
+  if (c.number == 8) return 'Suspension';
+  if (c.number == 14) return 'General Market';
+  return '';
+}
+
 Future<void> playClick() async {
   HapticFeedback.heavyImpact();
   try {
@@ -84,6 +110,7 @@ Future<void> playPick() async {
 
 Future<void> playWin() async {
   HapticFeedback.heavyImpact();
+  speak('You Win! Congratulations');
   try {
     final p = AudioPlayer();
     await p.play(UrlSource('https://actions.google.com/sounds/v1/cartoon/cheer.ogg'));
@@ -94,7 +121,16 @@ Future<void> playWin() async {
 
 void playLose() {
   HapticFeedback.heavyImpact();
+  speak('Computer Wins');
   SystemSound.play(SystemSoundType.alert);
+}
+
+void checkLastCardWarning(int count, bool isYou) {
+  if (count == 2) {
+    speak(isYou ? 'Semi last card' : 'Computer semi last card');
+  } else if (count == 1) {
+    speak(isYou ? 'Last card' : 'Computer last card');
+  }
 }
 
 class HomeScreen extends StatefulWidget {
@@ -133,6 +169,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void openGame() {
     playClick();
+    speak('Welcome to veNDolls Whot. Good luck');
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -325,6 +362,7 @@ class _GameScreenState extends State<GameScreen> {
     var card = myCards[index];
     if (!canPlay(card)) {
       playPick();
+      speak('Cannot play that card. Pick or play matching card');
       setState(() => message = 'Cannot play ${card.suit} ${card.number}. Tap PICK or matching card.');
       return;
     }
@@ -337,6 +375,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void showChooseShape(int cardIndex) {
+    speak('Whot! Choose Shape');
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -368,19 +407,43 @@ class _GameScreenState extends State<GameScreen> {
     playClick();
     var card = myCards.removeAt(index);
     topCard = card;
+    String talk = talkForCard(card);
+    if (talk.isNotEmpty) speak(talk);
     if (card.isWhot) {
       chosenShape = shapeChoice;
       message = 'You chose $shapeChoice - Computer turn...';
+      speak('You chose $shapeChoice');
     } else {
       chosenShape = '';
       message = 'Computer turn...';
     }
     setState(() {});
+    checkLastCardWarning(myCards.length, true);
     if (myCards.isEmpty) {
       endGame(true);
       return;
     }
-    Future.delayed(const Duration(milliseconds: 800), computerTurn);
+    // Special cards - computer penalty / skip
+    if (card.number == 1 || card.number == 8) {
+      setState(() => message = '${talkForCard(card)} - Computer miss turn, play again');
+      Future.delayed(const Duration(milliseconds: 1200), () {
+        if (!gameOver) setState(() => message = 'Your turn again - Play');
+      });
+      return;
+    }
+    if (card.number == 2) {
+      for (int i = 0; i < 2 && deck.isNotEmpty; i++) { compCards.add(deck.removeAt(0)); }
+      setState(() => message = 'Pick Two - Computer picked 2 cards - Your turn again');
+      Future.delayed(const Duration(milliseconds: 1200), () {
+        if (!gameOver) setState(() => message = 'Your turn again - Play');
+      });
+      return;
+    }
+    if (card.number == 14) {
+      if (deck.isNotEmpty) compCards.add(deck.removeAt(0));
+      setState(() => message = 'General Market - Computer picked 1 card');
+    }
+    Future.delayed(const Duration(milliseconds: 900), computerTurn);
   }
 
   void computerTurn() {
@@ -391,12 +454,15 @@ class _GameScreenState extends State<GameScreen> {
     }
     if (found == -1) {
       if (deck.isNotEmpty) compCards.add(deck.removeAt(0));
+      speak('Computer picked');
       setState(() => message = 'Computer PICKED - Your turn');
       return;
     }
     var card = compCards.removeAt(found);
     topCard = card;
     playPick();
+    String talk = talkForCard(card);
+    if (talk.isNotEmpty) speak(talk);
     if (card.isWhot) {
       String best = 'Star';
       int bestCount = -1;
@@ -405,20 +471,40 @@ class _GameScreenState extends State<GameScreen> {
         if (c > bestCount) { bestCount = c; best = s; }
       }
       chosenShape = best;
+      speak('Computer chose $best');
       setState(() => message = 'Computer played 20 - Computer chose $best - Your turn');
     } else {
       chosenShape = '';
       setState(() => message = 'Computer played ${card.suit} ${card.number} - Your turn');
     }
+    checkLastCardWarning(compCards.length, false);
     if (compCards.isEmpty) {
       endGame(false);
       return;
+    }
+    if (card.number == 1 || card.number == 8) {
+      setState(() => message = '${talkForCard(card)} - You miss turn, Computer plays again');
+      Future.delayed(const Duration(milliseconds: 1200), computerTurn);
+      return;
+    }
+    if (card.number == 2) {
+      for (int i = 0; i < 2 && deck.isNotEmpty; i++) { myCards.add(deck.removeAt(0)); }
+      speak('Pick Two. You picked two cards');
+      setState(() => message = 'Pick Two - You picked 2 cards');
+      Future.delayed(const Duration(milliseconds: 1200), computerTurn);
+      return;
+    }
+    if (card.number == 14) {
+      if (deck.isNotEmpty) myCards.add(deck.removeAt(0));
+      speak('General Market. You picked one card');
+      setState(() => message = 'General Market - You picked 1 card - Your turn');
     }
   }
 
   void pickCard() {
     if (gameOver) return;
     playPick();
+    speak('Pick');
     if (deck.isEmpty) {
       setState(() => message = 'No more cards - Tap NEW GAME');
       return;
