@@ -1,9 +1,14 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-void main() { runApp(const VendollsApp()); }
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await MobileAds.instance.initialize();
+  runApp(const VendollsApp());
+}
 
 class WhotCard {
   final String suit;
@@ -187,8 +192,21 @@ class PlayScreen extends StatefulWidget {
 }
 
 class _PlayScreenState extends State<PlayScreen> {
+    BannerAd? _bannerAd;
+  bool _bannerLoaded = false;
+  void _loadBanner() {
+    _bannerAd = BannerAd(
+      adUnitId: 'ca-app-pub-3940256099942544/6300978111',
+      size: AdSize.banner,
+      request: const AdRequest(),
+      listener: BannerAdListener(
+        onAdLoaded: (_) { setState(() { _bannerLoaded = true; }); },
+        onAdFailedToLoad: (ad, err) { ad.dispose(); },
+      ),
+    )..load();
+  }
   List<WhotCard> deck = [];
-  List<WhotCard> me = [];
+List<WhotCard> me = [];
   List<WhotCard> computer = [];
   WhotCard top = WhotCard('Circle', 1);
   late int wallet;
@@ -202,6 +220,7 @@ class _PlayScreenState extends State<PlayScreen> {
     super.initState();
     wallet = widget.wallet;
     _newGame();
+        _loadBanner();
   }
 
   void _newGame() {
@@ -242,7 +261,7 @@ class _PlayScreenState extends State<PlayScreen> {
   void _computerTurn() {
     if (over) return;
     WhotCard? pick;
-    for (final c in computer) { if (_canPlay(c)) { pick = c; break; } }
+    for (final c in computer) { if (_canPlay(c)) { pick =,,,, by p c; break; } }
     if (pick != null) {
       setState(() { computer.remove(pick); top = pick!; msg = 'Computer played ${pick.label}. Your turn.'; });
       if (computer.isEmpty) { _win(false); return; }
