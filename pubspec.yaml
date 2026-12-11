@@ -27,8 +27,8 @@ flutter:
     - icon.png
     - board.png
 
-flutter_icons:
+flutter_launcher_icons:
   android: true
-  ios: true
+  ios: false
   image_path: "icon.png"
   min_sdk_android: 21
