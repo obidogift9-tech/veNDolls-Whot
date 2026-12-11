@@ -62,8 +62,19 @@ String suitShape(String suit) {
   return '●';
 }
 
-// ===== TALKING + SOUND =====
+// ===== SOUND + VOICE COMBINED - ONLY FOR RULES CARDS =====
 final FlutterTts tts = FlutterTts();
+
+Future<void> playRuleSound() async {
+  HapticFeedback.heavyImpact();
+  try {
+    final p = AudioPlayer();
+    await p.play(UrlSource('https://actions.google.com/sounds/v1/alarms/beep_short.ogg'));
+  } catch (e) {
+    SystemSound.play(SystemSoundType.alert);
+  }
+}
+
 Future<void> speak(String text) async {
   try {
     await tts.setLanguage('en-NG');
@@ -77,6 +88,12 @@ Future<void> speak(String text) async {
       await tts.speak(text);
     } catch (_) {}
   }
+}
+
+Future<void> speakRule(String text) async {
+  await playRuleSound();
+  await Future.delayed(const Duration(milliseconds: 300));
+  await speak(text);
 }
 
 String talkForCard(WhotCard c) {
@@ -110,7 +127,6 @@ Future<void> playPick() async {
 
 Future<void> playWin() async {
   HapticFeedback.heavyImpact();
-  speak('You Win! Congratulations');
   try {
     final p = AudioPlayer();
     await p.play(UrlSource('https://actions.google.com/sounds/v1/cartoon/cheer.ogg'));
@@ -121,15 +137,14 @@ Future<void> playWin() async {
 
 void playLose() {
   HapticFeedback.heavyImpact();
-  speak('Computer Wins');
   SystemSound.play(SystemSoundType.alert);
 }
 
 void checkLastCardWarning(int count, bool isYou) {
   if (count == 2) {
-    speak(isYou ? 'Semi last card' : 'Computer semi last card');
+    speakRule(isYou ? 'Semi last card' : 'Computer semi last card');
   } else if (count == 1) {
-    speak(isYou ? 'Last card' : 'Computer last card');
+    speakRule(isYou ? 'Last card' : 'Computer last card');
   }
 }
 
@@ -169,7 +184,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void openGame() {
     playClick();
-    speak('Welcome to veNDolls Whot. Good luck');
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -229,14 +243,17 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 children: [
                   const SizedBox(height: 40),
+                  // ===== DASHBOARD BANNER - SAME AS APP ICON =====
                   Container(
                     height: 220,
                     width: double.infinity,
                     decoration: BoxDecoration(border: Border.all(color: Colors.amber, width: 3)),
-                    child: Image.asset('assets/board.png', fit: BoxFit.cover,
+                    child: Image.asset(
+                      'assets/icon.png',
+                      fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
                         color: Colors.green[900],
-                        child: const Center(child: Text('W', style: TextStyle(fontSize: 100, color: Colors.amber, fontWeight: FontWeight.bold))),
+                        child: const Center(child: Text('veNDolls-Whot', textAlign: TextAlign.center, style: TextStyle(fontSize: 28, color: Colors.amber, fontWeight: FontWeight.bold))),
                       ),
                     ),
                   ),
@@ -362,7 +379,6 @@ class _GameScreenState extends State<GameScreen> {
     var card = myCards[index];
     if (!canPlay(card)) {
       playPick();
-      speak('Cannot play that card. Pick or play matching card');
       setState(() => message = 'Cannot play ${card.suit} ${card.number}. Tap PICK or matching card.');
       return;
     }
@@ -375,7 +391,6 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void showChooseShape(int cardIndex) {
-    speak('Whot! Choose Shape');
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -408,11 +423,10 @@ class _GameScreenState extends State<GameScreen> {
     var card = myCards.removeAt(index);
     topCard = card;
     String talk = talkForCard(card);
-    if (talk.isNotEmpty) speak(talk);
+    if (talk.isNotEmpty) speakRule(talk);
     if (card.isWhot) {
       chosenShape = shapeChoice;
       message = 'You chose $shapeChoice - Computer turn...';
-      speak('You chose $shapeChoice');
     } else {
       chosenShape = '';
       message = 'Computer turn...';
@@ -423,7 +437,6 @@ class _GameScreenState extends State<GameScreen> {
       endGame(true);
       return;
     }
-    // Special cards - computer penalty / skip
     if (card.number == 1 || card.number == 8) {
       setState(() => message = '${talkForCard(card)} - Computer miss turn, play again');
       Future.delayed(const Duration(milliseconds: 1200), () {
@@ -454,7 +467,6 @@ class _GameScreenState extends State<GameScreen> {
     }
     if (found == -1) {
       if (deck.isNotEmpty) compCards.add(deck.removeAt(0));
-      speak('Computer picked');
       setState(() => message = 'Computer PICKED - Your turn');
       return;
     }
@@ -462,7 +474,7 @@ class _GameScreenState extends State<GameScreen> {
     topCard = card;
     playPick();
     String talk = talkForCard(card);
-    if (talk.isNotEmpty) speak(talk);
+    if (talk.isNotEmpty) speakRule(talk);
     if (card.isWhot) {
       String best = 'Star';
       int bestCount = -1;
@@ -471,7 +483,6 @@ class _GameScreenState extends State<GameScreen> {
         if (c > bestCount) { bestCount = c; best = s; }
       }
       chosenShape = best;
-      speak('Computer chose $best');
       setState(() => message = 'Computer played 20 - Computer chose $best - Your turn');
     } else {
       chosenShape = '';
@@ -489,14 +500,12 @@ class _GameScreenState extends State<GameScreen> {
     }
     if (card.number == 2) {
       for (int i = 0; i < 2 && deck.isNotEmpty; i++) { myCards.add(deck.removeAt(0)); }
-      speak('Pick Two. You picked two cards');
       setState(() => message = 'Pick Two - You picked 2 cards');
       Future.delayed(const Duration(milliseconds: 1200), computerTurn);
       return;
     }
     if (card.number == 14) {
       if (deck.isNotEmpty) myCards.add(deck.removeAt(0));
-      speak('General Market. You picked one card');
       setState(() => message = 'General Market - You picked 1 card - Your turn');
     }
   }
@@ -504,7 +513,6 @@ class _GameScreenState extends State<GameScreen> {
   void pickCard() {
     if (gameOver) return;
     playPick();
-    speak('Pick');
     if (deck.isEmpty) {
       setState(() => message = 'No more cards - Tap NEW GAME');
       return;
