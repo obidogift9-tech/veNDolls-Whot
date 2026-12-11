@@ -261,7 +261,7 @@ List<WhotCard> me = [];
   void _computerTurn() {
     if (over) return;
     WhotCard? pick;
-    for (final c in computer) { if (_canPlay(c)) { pick =,,,, by p c; break; } }
+    for (final c in computer) { if (_canPlay(c)) { pick = c; break; } }
     if (pick != null) {
       setState(() { computer.remove(pick); top = pick!; msg = 'Computer played ${pick.label}. Your turn.'; });
       if (computer.isEmpty) { _win(false); return; }
