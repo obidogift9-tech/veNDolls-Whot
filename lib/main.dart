@@ -193,6 +193,8 @@ class _PlayScreenState extends State<PlayScreen> {
   late int wallet;
   String msg = 'Your turn - tap a card that matches suit or number';
   bool over = false;
+    void _click() { SystemSound.play(SystemSoundType.click); }
+  void _winSound() { SystemSound.play(SystemSoundType.alert); }
 
   @override
   void initState() {
@@ -231,6 +233,7 @@ class _PlayScreenState extends State<PlayScreen> {
       return;
     }
     setState(() { me.remove(c); top = c; msg = 'You played ${c.label}'; });
+    _click();
     if (me.isEmpty) { _win(true); return; }
     Future.delayed(const Duration(milliseconds: 700), _computerTurn);
   }
@@ -242,6 +245,7 @@ class _PlayScreenState extends State<PlayScreen> {
     if (pick != null) {
       setState(() { computer.remove(pick); top = pick!; msg = 'Computer played ${pick.label}. Your turn.'; });
       if (computer.isEmpty) { _win(false); return; }
+      _click();
     } else if (deck.isNotEmpty) {
       final d = deck.removeAt(0);
       setState(() { computer.add(d); msg = 'Computer picked. Your turn.'; });
@@ -254,11 +258,13 @@ class _PlayScreenState extends State<PlayScreen> {
     if (over || deck.isEmpty) return;
     final d = deck.removeAt(0);
     setState(() { me.add(d); msg = 'You picked ${d.label}'; });
+    _click();
     Future.delayed(const Duration(milliseconds: 500), _computerTurn);
   }
 
   void _win(bool iWon) {
     setState(() { over = true; });
+    _winSound();
     int pot = widget.stake * 2;
     if (widget.stake > 0) {
       if (iWon) wallet = wallet + (pot - (pot * 10 ~/ 100)) - widget.stake;
