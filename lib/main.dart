@@ -21,7 +21,6 @@ class MyApp extends StatelessWidget {
   }
 }
 
-// ---------- CARD MODEL ----------
 class WhotCard {
   final String suit;
   final int number;
@@ -61,7 +60,6 @@ String suitShape(String suit) {
   return '●';
 }
 
-// ---------- SOUND ----------
 void playClick() {
   SystemSound.play(SystemSoundType.alert);
   HapticFeedback.lightImpact();
@@ -72,7 +70,6 @@ void playWin() {
   HapticFeedback.mediumImpact();
 }
 
-// ---------- HOME ----------
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
   @override
@@ -96,12 +93,8 @@ class _HomeScreenState extends State<HomeScreen> {
       size: AdSize.banner,
       request: const AdRequest(),
       listener: BannerAdListener(
-        onAdLoaded: (_) {
-          setState(() => bannerLoaded = true);
-        },
-        onAdFailedToLoad: (_, __) {
-          setState(() => bannerLoaded = false);
-        },
+        onAdLoaded: (_) { setState(() => bannerLoaded = true); },
+        onAdFailedToLoad: (_, __) { setState(() => bannerLoaded = false); },
       ),
     )..load();
   }
@@ -127,10 +120,8 @@ class _HomeScreenState extends State<HomeScreen> {
       height: 60,
       color: Colors.white,
       alignment: Alignment.center,
-      child: const Text(
-        'ADMOB TEST AD HERE',
-        style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
-      ),
+      child: const Text('ADMOB TEST AD HERE',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
     );
   }
 
@@ -143,7 +134,6 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             children: [
               const SizedBox(height: 10),
-              // Gold W Cover
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: Image.asset(
@@ -163,10 +153,8 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 12),
               const Text('veNDolls-Whot',
                   style: TextStyle(color: Colors.amber, fontSize: 26, fontWeight: FontWeight.bold)),
-              const Text('Real Naija Whot - 64 Cards',
-                  style: TextStyle(color: Colors.white70)),
+              const Text('Real Naija Whot - 64 Cards', style: TextStyle(color: Colors.white70)),
               const SizedBox(height: 12),
-              // Wallet
               Container(
                 margin: const EdgeInsets.symmetric(horizontal: 16),
                 padding: const EdgeInsets.all(14),
@@ -229,6 +217,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const Text('History', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
               const Text('No games yet', style: TextStyle(color: Colors.white70)),
               const SizedBox(height: 10),
+              const Text('WEBSITE VERSION - REAL MONEY WALLET', style: TextStyle(color: Colors.white54)),
               const Text('Build 2 Version 2.7', style: TextStyle(color: Colors.white54)),
               const SizedBox(height: 10),
               adBox(),
@@ -252,7 +241,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-// ---------- GAME ----------
 class GameScreen extends StatefulWidget {
   const GameScreen({super.key});
   @override
@@ -296,11 +284,7 @@ class _GameScreenState extends State<GameScreen> {
       return;
     }
     playClick();
-    setState(() {
-      hand.removeAt(i);
-      top = c;
-      msg = 'You played ${c.suit} ${c.number}';
-    });
+    setState(() { hand.removeAt(i); top = c; msg = 'You played ${c.suit} ${c.number}'; });
     if (hand.isEmpty) {
       playWin();
       setState(() { wins++; msg = 'YOU WIN! Tap NEW GAME'; });
@@ -313,15 +297,11 @@ class _GameScreenState extends State<GameScreen> {
     for (int i = 0; i < computer.length; i++) {
       if (canPlay(computer[i])) {
         setState(() { top = computer.removeAt(i); msg = 'Computer played'; });
-        if (computer.isEmpty) {
-          setState(() => msg = 'Computer wins. Tap NEW GAME');
-        }
+        if (computer.isEmpty) setState(() => msg = 'Computer wins. Tap NEW GAME');
         return;
       }
     }
-    if (deck.isNotEmpty) {
-      setState(() { computer.add(deck.removeAt(0)); msg = 'Computer picked'; });
-    }
+    if (deck.isNotEmpty) setState(() { computer.add(deck.removeAt(0)); msg = 'Computer picked'; });
   }
 
   void pickCard() {
@@ -335,11 +315,7 @@ class _GameScreenState extends State<GameScreen> {
       return Container(
         width: 58,
         height: 82,
-        decoration: BoxDecoration(
-          color: Colors.purple,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.amber, width: 2),
-        ),
+        decoration: BoxDecoration(color: Colors.purple, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.amber, width: 2)),
         alignment: Alignment.center,
         child: const Text('W', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold)),
       );
@@ -347,11 +323,7 @@ class _GameScreenState extends State<GameScreen> {
     return Container(
       width: 58,
       height: 82,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.amber, width: 2),
-      ),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.amber, width: 2)),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
