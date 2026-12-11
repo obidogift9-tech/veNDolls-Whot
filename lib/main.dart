@@ -1,24 +1,15 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await MobileAds.instance.initialize();
-  runApp(const VendollsApp());
+  runApp(const MyApp());
 }
 
-class WhotCard {
-  final String suit;
-  final int number;
-  WhotCard(this.suit, this.number);
-  String get label => suit == 'Whot' ? 'Whot 20' : '$suit $number';
-}
-
-class VendollsApp extends StatelessWidget {
-  const VendollsApp({super.key});
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -30,6 +21,58 @@ class VendollsApp extends StatelessWidget {
   }
 }
 
+// ---------- CARD MODEL ----------
+class WhotCard {
+  final String suit;
+  final int number;
+  final bool isWhot;
+  WhotCard(this.suit, this.number, {this.isWhot = false});
+}
+
+List<WhotCard> buildDeck() {
+  List<WhotCard> deck = [];
+  List<String> suits = ['Circle', 'Triangle', 'Square', 'Star'];
+  for (var s in suits) {
+    for (int n = 1; n <= 14; n++) {
+      deck.add(WhotCard(s, n));
+    }
+  }
+  for (int i = 0; i < 8; i++) {
+    deck.add(WhotCard('Whot', 20, isWhot: true));
+  }
+  deck.shuffle();
+  return deck;
+}
+
+Color suitColor(String suit) {
+  if (suit == 'Circle') return Colors.red;
+  if (suit == 'Triangle') return Colors.blue;
+  if (suit == 'Square') return Colors.green;
+  if (suit == 'Star') return Colors.orange;
+  return Colors.purple;
+}
+
+String suitShape(String suit) {
+  if (suit == 'Circle') return '●';
+  if (suit == 'Triangle') return '▲';
+  if (suit == 'Square') return '■';
+  if (suit == 'Star') return '★';
+  if (suit == 'Whot') return 'W';
+  return '●';
+}
+
+// ---------- SOUND ----------
+void playClick() {
+  SystemSound.play(SystemSoundType.alert);
+  HapticFeedback.lightImpact();
+}
+
+void playWin() {
+  SystemSound.play(SystemSoundType.alert);
+  HapticFeedback.mediumImpact();
+}
+
+// ---------- HOME ----------
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
   @override
@@ -37,119 +80,159 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int wallet = 1000;
-  int stake = 0;
-  String stakeLabel = 'FREE';
-  List<String> history = [];
-  List<String> leaders = ['You - 0 wins', 'Computer - 0 wins'];
+  double wallet = 1000;
+  BannerAd? banner;
+  bool bannerLoaded = false;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _loadBanner();
   }
 
-  Future<void> _load() async {
-    final p = await SharedPreferences.getInstance();
-    setState(() {
-      wallet = p.getInt('wallet') ?? 1000;
-      history = p.getStringList('history') ?? [];
-    });
+  void _loadBanner() {
+    banner = BannerAd(
+      adUnitId: 'ca-app-pub-3940256099942544/6300978111',
+      size: AdSize.banner,
+      request: const AdRequest(),
+      listener: BannerAdListener(
+        onAdLoaded: (_) {
+          setState(() => bannerLoaded = true);
+        },
+        onAdFailedToLoad: (_, __) {
+          setState(() => bannerLoaded = false);
+        },
+      ),
+    )..load();
   }
 
-  Future<void> _save() async {
-    final p = await SharedPreferences.getInstance();
-    await p.setInt('wallet', wallet);
-    await p.setStringList('history', history);
+  @override
+  void dispose() {
+    banner?.dispose();
+    super.dispose();
   }
 
-  void _pickStake(int s, String label) {
-    setState(() { stake = s; stakeLabel = label; });
+  Widget adBox() {
+    if (bannerLoaded && banner != null) {
+      return Container(
+        width: double.infinity,
+        height: 60,
+        color: Colors.white,
+        alignment: Alignment.center,
+        child: AdWidget(ad: banner!),
+      );
+    }
+    return Container(
+      width: double.infinity,
+      height: 60,
+      color: Colors.white,
+      alignment: Alignment.center,
+      child: const Text(
+        'ADMOB TEST AD HERE',
+        style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B3D2E),
+      backgroundColor: Colors.black,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(14),
           child: Column(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: Image.asset('icon.png', height: 230, width: double.infinity, fit: BoxFit.cover),
-              ),
               const SizedBox(height: 10),
+              // Gold W Cover
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.asset(
+                  'icon.png',
+                  height: 220,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (c, e, s) => Container(
+                    height: 220,
+                    color: Colors.amber,
+                    alignment: Alignment.center,
+                    child: const Text('veNDolls-Whot',
+                        style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text('veNDolls-Whot',
+                  style: TextStyle(color: Colors.amber, fontSize: 26, fontWeight: FontWeight.bold)),
+              const Text('Real Naija Whot - 64 Cards',
+                  style: TextStyle(color: Colors.white70)),
+              const SizedBox(height: 12),
+              // Wallet
               Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
                 padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-                child: Column(
+                decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(14)),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('WALLET', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
-                    Text('₦$wallet', style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(child: ElevatedButton(onPressed: () => _money(true), child: const Text('Deposit'))),
-                        const SizedBox(width: 8),
-                        Expanded(child: ElevatedButton(onPressed: () => _money(false), style: ElevatedButton.styleFrom(backgroundColor: Colors.orange), child: const Text('Withdraw'))),
-                      ],
-                    ),
+                    Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('Wallet', style: TextStyle(color: Colors.white70)),
+                      Text('₦${wallet.toInt()}',
+                          style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
+                    ]),
+                    Row(children: [
+                      ElevatedButton(
+                        onPressed: () { playClick(); setState(() => wallet += 100); },
+                        style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                        child: const Text('Deposit'),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: () { playClick(); if (wallet >= 100) setState(() => wallet -= 100); },
+                        style: ElevatedButton.styleFrom(backgroundColor: Colors.amber),
+                        child: const Text('Withdraw', style: TextStyle(color: Colors.black)),
+                      ),
+                    ]),
                   ],
                 ),
               ),
               const SizedBox(height: 12),
-              const Text('CHOOSE STAKE', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _stakeBtn(0, 'FREE'),
-                  _stakeBtn(100, '₦100'),
-                  _stakeBtn(500, '₦500'),
-                  _stakeBtn(1000, '₦1000'),
+                  _chip('FREE', () { playClick(); }),
+                  _chip('₦100', () { playClick(); }),
+                  _chip('₦500', () { playClick(); }),
+                  _chip('₦1000', () { playClick(); }),
                 ],
               ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black, padding: const EdgeInsets.all(16)),
-                  onPressed: () async {
-                    final result = await Navigator.push(context, MaterialPageRoute(builder: (_) => PlayScreen(stake: stake, stakeLabel: stakeLabel, wallet: wallet)));
-                    if (result != null && result is Map) {
-                      setState(() {
-                        wallet = result['wallet'] ?? wallet;
-                        if (result['history'] != null) history.insert(0, result['history']);
-                      });
-                      await _save();
-                    }
-                  },
-                  child: const Text('TAP TO PLAY NOW', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 55,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      playClick();
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => const GameScreen()));
+                    },
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.amber),
+                    child: const Text('TAP TO PLAY NOW',
+                        style: TextStyle(color: Colors.black, fontSize: 18, fontWeight: FontWeight.bold)),
+                  ),
                 ),
               ),
-              const SizedBox(height: 12),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: Colors.white.withOpacity(0.95), borderRadius: BorderRadius.circular(16)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('LEADERBOARD', style: TextStyle(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    ...leaders.map((e) => Text(e)),
-                    const SizedBox(height: 10),
-                    const Text('HISTORY', style: TextStyle(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    if (history.isEmpty) const Text('No game yet. Play 1 FREE game.'),
-                    ...history.take(5).map((e) => Text(e)),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text('Build 2 Version 2.7', style: TextStyle(color: Colors.white70)),
+              const SizedBox(height: 16),
+              const Text('Leaderboard', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+              const Text('1. You - 0 Wins', style: TextStyle(color: Colors.white70)),
+              const SizedBox(height: 10),
+              const Text('History', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+              const Text('No games yet', style: TextStyle(color: Colors.white70)),
+              const SizedBox(height: 10),
+              const Text('Build 2 Version 2.7', style: TextStyle(color: Colors.white54)),
+              const SizedBox(height: 10),
+              adBox(),
+              const SizedBox(height: 10),
             ],
           ),
         ),
@@ -157,244 +240,190 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _stakeBtn(int s, String label) {
-    final selected = stake == s;
-    return ChoiceChip(label: Text(label), selected: selected, onSelected: (_) => _pickStake(s, label));
-  }
-
-  void _money(bool deposit) {
-    final c = TextEditingController();
-    showDialog(context: context, builder: (_) => AlertDialog(
-      title: Text(deposit ? 'Deposit' : 'Withdraw'),
-      content: TextField(controller: c, keyboardType: TextInputType.number, decoration: const InputDecoration(hintText: 'Enter amount')),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        ElevatedButton(onPressed: () {
-          final v = int.tryParse(c.text) ?? 0;
-          if (v > 0) {
-            setState(() { wallet = deposit ? wallet + v : wallet - v; });
-            _save();
-          }
-          Navigator.pop(context);
-        }, child: const Text('Confirm')),
-      ],
-    ));
-  }
-}
-
-class PlayScreen extends StatefulWidget {
-  final int stake;
-  final String stakeLabel;
-  final int wallet;
-  const PlayScreen({super.key, required this.stake, required this.stakeLabel, required this.wallet});
-  @override
-  State<PlayScreen> createState() => _PlayScreenState();
-}
-
-class _PlayScreenState extends State<PlayScreen> {
-    BannerAd? _bannerAd;
-  bool _bannerLoaded = false;
-  void _loadBanner() {
-    _bannerAd = BannerAd(
-      adUnitId: 'ca-app-pub-3940256099942544/6300978111',
-      size: AdSize.banner,
-      request: const AdRequest(),
-      listener: BannerAdListener(
-        onAdLoaded: (_) { setState(() { _bannerLoaded = true; }); },
-        onAdFailedToLoad: (ad, err) { ad.dispose(); },
+  Widget _chip(String t, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(20)),
+        child: Text(t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
       ),
-    )..load();
+    );
   }
-  List<WhotCard> deck = [];
-List<WhotCard> me = [];
-  List<WhotCard> computer = [];
-  WhotCard top = WhotCard('Circle', 1);
-  late int wallet;
-  String msg = 'Your turn - tap a card that matches suit or number';
-  bool over = false;
-    void _click() { SystemSound.play(SystemSoundType.alert); }
-  void _winSound() { SystemSound.play(SystemSoundType.alert); }
+}
+
+// ---------- GAME ----------
+class GameScreen extends StatefulWidget {
+  const GameScreen({super.key});
+  @override
+  State<GameScreen> createState() => _GameScreenState();
+}
+
+class _GameScreenState extends State<GameScreen> {
+  late List<WhotCard> deck;
+  late List<WhotCard> hand;
+  late List<WhotCard> computer;
+  late WhotCard top;
+  String msg = 'Your turn - Tap matching card or PICK';
+  int wins = 0;
 
   @override
   void initState() {
     super.initState();
-    wallet = widget.wallet;
     _newGame();
-        _loadBanner();
   }
 
   void _newGame() {
-    deck = [];
-    const suits = ['Circle', 'Triangle', 'Cross', 'Star', 'Square'];
-    for (final s in suits) {
-      for (int n = 1; n <= 12; n++) deck.add(WhotCard(s, n));
-    }
-    for (int i = 0; i < 4; i++) deck.add(WhotCard('Whot', 20));
-    deck.shuffle(Random());
-    me = deck.sublist(0, 5);
+    deck = buildDeck();
+    hand = deck.sublist(0, 5);
     computer = deck.sublist(5, 10);
     deck = deck.sublist(10);
     top = deck.removeAt(0);
-    over = false;
-    msg = 'Your turn - tap a card that matches suit or number';
+    msg = 'Your turn - Tap matching card or PICK';
     setState(() {});
   }
 
-  bool _canPlay(WhotCard c) {
-    if (c.suit == 'Whot') return true;
-    if (top.suit == 'Whot') return true;
+  bool canPlay(WhotCard c) {
+    if (c.isWhot) return true;
     return c.suit == top.suit || c.number == top.number;
   }
 
-  void _playMe(WhotCard c) {
-    if (over) return;
-    if (!_canPlay(c)) {
-      setState(() { msg = 'Cannot play ${c.label}. Tap PICK or matching card.'; });
+  void playCard(int i) {
+    var c = hand[i];
+    if (!canPlay(c)) {
+      playClick();
+      setState(() => msg = 'Cannot play ${c.suit} ${c.number}. Tap PICK or matching card.');
       return;
     }
-    setState(() { me.remove(c); top = c; msg = 'You played ${c.label}'; });
-    _click();
-    if (me.isEmpty) { _win(true); return; }
-    Future.delayed(const Duration(milliseconds: 700), _computerTurn);
+    playClick();
+    setState(() {
+      hand.removeAt(i);
+      top = c;
+      msg = 'You played ${c.suit} ${c.number}';
+    });
+    if (hand.isEmpty) {
+      playWin();
+      setState(() { wins++; msg = 'YOU WIN! Tap NEW GAME'; });
+      return;
+    }
+    Future.delayed(const Duration(milliseconds: 700), computerTurn);
   }
 
-  void _computerTurn() {
-    if (over) return;
-    WhotCard? pick;
-    for (final c in computer) { if (_canPlay(c)) { pick = c; break; } }
-    if (pick != null) {
-      setState(() { computer.remove(pick); top = pick!; msg = 'Computer played ${pick.label}. Your turn.'; });
-      if (computer.isEmpty) { _win(false); return; }
-      _click();
-    } else if (deck.isNotEmpty) {
-      final d = deck.removeAt(0);
-      setState(() { computer.add(d); msg = 'Computer picked. Your turn.'; });
-    } else {
-      setState(() { msg = 'No more deck. Your turn.'; });
+  void computerTurn() {
+    for (int i = 0; i < computer.length; i++) {
+      if (canPlay(computer[i])) {
+        setState(() { top = computer.removeAt(i); msg = 'Computer played'; });
+        if (computer.isEmpty) {
+          setState(() => msg = 'Computer wins. Tap NEW GAME');
+        }
+        return;
+      }
+    }
+    if (deck.isNotEmpty) {
+      setState(() { computer.add(deck.removeAt(0)); msg = 'Computer picked'; });
     }
   }
 
-  void _pick() {
-    if (over || deck.isEmpty) return;
-    final d = deck.removeAt(0);
-    setState(() { me.add(d); msg = 'You picked ${d.label}'; });
-    _click();
-    Future.delayed(const Duration(milliseconds: 500), _computerTurn);
+  void pickCard() {
+    playClick();
+    if (deck.isEmpty) { setState(() => msg = 'No more cards'); return; }
+    setState(() { hand.add(deck.removeAt(0)); msg = 'You picked a card'; });
   }
 
-  void _win(bool iWon) {
-    setState(() { over = true; });
-    _winSound();
-    int pot = widget.stake * 2;
-    if (widget.stake > 0) {
-      if (iWon) wallet = wallet + (pot - (pot * 10 ~/ 100)) - widget.stake;
+  Widget cardWidget(WhotCard c, {bool back = false}) {
+    if (back) {
+      return Container(
+        width: 58,
+        height: 82,
+        decoration: BoxDecoration(
+          color: Colors.purple,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: Colors.amber, width: 2),
+        ),
+        alignment: Alignment.center,
+        child: const Text('W', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold)),
+      );
     }
-    final text = iWon ? 'YOU WIN - Stake ${widget.stakeLabel} - Pot ₦$pot' : 'COMPUTER WINS - Stake ${widget.stakeLabel}';
-    showDialog(context: context, barrierDismissible: false, builder: (_) => AlertDialog(
-      title: Text(iWon ? 'YOU WIN!' : 'Computer Wins'),
-      content: Text(text),
-      actions: [ElevatedButton(onPressed: () => Navigator.pop(context, {'wallet': wallet, 'history': text}), child: const Text('Back Home'))],
-    ));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Stack(
+    return Container(
+      width: 58,
+      height: 82,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.amber, width: 2),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Positioned.fill(child: Image.asset('board.png', fit: BoxFit.cover)),
-          Positioned.fill(child: Container(color: Colors.black.withOpacity(0.25))),
-          SafeArea(
-            child: Column(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  color: Colors.black.withOpacity(0.55),
-                  child: Row(
-                    children: [
-                      IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.arrow_back, color: Colors.white)),
-                      Expanded(child: Text('Stake: ${widget.stakeLabel} | Pot: ₦${widget.stake * 2} | Wallet: ₦$wallet', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-                    ],
-                  ),
-                ),
-                Padding(padding: const EdgeInsets.all(10), child: Text(msg, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold), textAlign: TextAlign.center)),
-                const Text('COMPUTER - 5 cards', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 6),
-                Row(mainAxisAlignment: MainAxisAlignment.center, children: computer.map((_) => const Padding(padding: EdgeInsets.all(2), child: BackCard())).toList()),
-                const SizedBox(height: 14),
-                const Text('TOP CARD', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 6),
-                FrontCard(card: top, big: true),
-                const SizedBox(height: 14),
-                ElevatedButton(onPressed: _pick, style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black), child: const Text('PICK')),
-                const Spacer(),
-                const Text('YOUR CARDS - tap matching card', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 6),
-                SizedBox(
-                  height: 125,
-                  child: ListView(scrollDirection: Axis.horizontal, children: me.map((c) => Padding(padding: const EdgeInsets.all(3), child: GestureDetector(onTap: () => _playMe(c), child: FrontCard(card: c)))).toList()),
-                ),
-                const SizedBox(height: 10),
-              ],
-            ),
+          Text('${c.number}', style: TextStyle(color: suitColor(c.suit), fontWeight: FontWeight.bold)),
+          Text(suitShape(c.suit), style: TextStyle(color: suitColor(c.suit), fontSize: 28)),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(color: Colors.amber, borderRadius: BorderRadius.circular(8)),
+            child: Text(c.suit, style: const TextStyle(fontSize: 8, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
     );
   }
-}
 
-String _symbol(String suit) {
-  if (suit == 'Circle') return '○';
-  if (suit == 'Triangle') return '△';
-  if (suit == 'Cross') return '+';
-  if (suit == 'Star') return '★';
-  if (suit == 'Square') return '□';
-  return 'W';
-}
-
-Color _suitColor(String suit) {
-  if (suit == 'Circle') return Colors.blue;
-  if (suit == 'Triangle') return Colors.green;
-  if (suit == 'Cross') return Colors.red;
-  if (suit == 'Star') return const Color(0xFFB8860B);
-  if (suit == 'Square') return Colors.purple;
-  return Colors.black;
-}
-
-class FrontCard extends StatelessWidget {
-  final WhotCard card;
-  final bool big;
-  const FrontCard({super.key, required this.card, this.big = false});
   @override
   Widget build(BuildContext context) {
-    final color = _suitColor(card.suit);
-    final symbol = _symbol(card.suit);
-    return Container(
-      width: big ? 90 : 72,
-      height: big ? 125 : 105,
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: color, width: 2), boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4)]),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text('${card.number}', style: TextStyle(fontSize: big ? 22 : 18, fontWeight: FontWeight.bold, color: color)),
-          Text(symbol, style: TextStyle(fontSize: big ? 44 : 36, fontWeight: FontWeight.bold, color: color)),
-          Text(card.suit, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color)),
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        title: const Text('veNDolls-Whot'),
+        actions: [
+          TextButton(
+            onPressed: () { playClick(); _newGame(); },
+            child: const Text('NEW GAME', style: TextStyle(color: Colors.amber)),
+          )
         ],
       ),
-    );
-  }
-}
-
-class BackCard extends StatelessWidget {
-  const BackCard({super.key});
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 42,
-      height: 60,
-      decoration: BoxDecoration(color: Colors.purple[900], borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.amber, width: 2)),
-      child: const Center(child: Text('W', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 22))),
+      body: Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(color: Color(0xFF0B6B3A)),
+        child: Column(
+          children: [
+            const SizedBox(height: 10),
+            const Text('Computer', style: TextStyle(color: Colors.white)),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: computer.map((c) => Padding(padding: const EdgeInsets.all(3), child: cardWidget(c, back: true))).toList()),
+            const SizedBox(height: 14),
+            const Text('TOP CARD', style: TextStyle(color: Colors.white70)),
+            cardWidget(top),
+            const SizedBox(height: 10),
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(10)),
+              child: Text(msg, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
+            ),
+            const SizedBox(height: 8),
+            ElevatedButton(
+              onPressed: pickCard,
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.yellow),
+              child: const Text('PICK', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+            ),
+            const SizedBox(height: 10),
+            const Text('Your Cards - Tap to play', style: TextStyle(color: Colors.white)),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  children: hand.asMap().entries.map((e) {
+                    return Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: GestureDetector(onTap: () => playCard(e.key), child: cardWidget(e.value)),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ),
+            Text('Wins: $wins', style: const TextStyle(color: Colors.white)),
+            const SizedBox(height: 6),
+          ],
+        ),
+      ),
     );
   }
 }
