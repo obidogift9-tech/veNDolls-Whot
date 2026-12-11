@@ -27,6 +27,11 @@ jobs:
       - name: Get packages
         run: flutter pub get
 
+      - name: Create Android folder if missing
+        run: |
+          if [ ! -f android/app/src/main/AndroidManifest.xml ]; then flutter create . --platforms=android --org com.ucha.vendolls --project-name vendolls_whot; fi
+          ls android/app/src/main/AndroidManifest.xml
+
       - name: Generate app icon from icon.png
         run: flutter pub run flutter_launcher_icons
 
