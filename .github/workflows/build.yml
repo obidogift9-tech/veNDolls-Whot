@@ -29,11 +29,16 @@ jobs:
 
       - name: Create Android folder if missing
         run: |
-          if [ ! -f android/app/src/main/AndroidManifest.xml ]; then flutter create . --platforms=android --org com.ucha.vendolls --project-name vendolls_whot; fi
+          if [ ! -f android/app/src/main/AndroidManifest.xml ]; then flutter create . --platforms=android --org com.ucha.vendolls; fi
           ls android/app/src/main/AndroidManifest.xml
 
       - name: Generate app icon from icon.png
         run: flutter pub run flutter_launcher_icons
+
+      - name: Add AdMob App ID
+        run: |
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          grep -q "com.google.android.gms.ads.APPLICATION_ID" "$MANIFEST" || sed -i 's|</application>|<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713" />\n</application>|' "$MANIFEST"
 
       - name: Build release APK
         run: flutter build apk --release
