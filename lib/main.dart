@@ -43,6 +43,20 @@ class _HomeScreenState extends State<HomeScreen> {
   int wins = 1;
   List<String> history = ['Computer won - Stake 0', 'You won - Stake 0'];
   BannerAd? ad;
+
+  // WHOT PAYSTACK REAL LINKS - NO LUDO LINK HERE
+  String paystackDepositLink(int amount) {
+    if (amount == 100) return 'https://paystack.shop/pay/whot-deposit-100';
+    if (amount == 500) return 'https://paystack.shop/pay/whot-deposit-500';
+    if (amount == 1000) return 'https://paystack.shop/pay/whot-deposit-1000';
+    if (amount == 5000) return 'https://paystack.shop/pay/whot-deposit-5000';
+    return 'https://paystack.shop/pay/whot-deposit-100';
+  }
+
+  String paystackWithdrawLink() {
+    return 'https://paystack.shop/pay/whot-deposit-100';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -53,15 +67,48 @@ class _HomeScreenState extends State<HomeScreen> {
       listener: BannerAdListener(onAdLoaded: (_) => setState(() {})),
     )..load();
   }
+
   @override
   void dispose() {
     ad?.dispose();
     super.dispose();
   }
+
   Future<void> openWebWallet() async {
-    final uri = Uri.parse('https://ludokingsafari.mtai.live');
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    final uri = Uri.parse(paystackWithdrawLink());
+    await launchUrl(uri, mode: LaunchMode.inAppWebView);
   }
+
+  Future<void> openPaystackDeposit(int amount) async {
+    final uri = Uri.parse(paystackDepositLink(amount));
+    await launchUrl(uri, mode: LaunchMode.inAppWebView);
+  }
+
+  void showDepositSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF222222),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Deposit with Paystack', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 6),
+            const Text('Choose amount - Paystack go open inside Whot app, no go Ludo app again.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70)),
+            const SizedBox(height: 16),
+            ListTile(title: const Text('Deposit ₦100', style: TextStyle(color: Colors.white)), trailing: const Icon(Icons.arrow_forward_ios, color: Colors.yellow, size: 16), onTap: () { Navigator.pop(context); openPaystackDeposit(100); }),
+            ListTile(title: const Text('Deposit ₦500', style: TextStyle(color: Colors.white)), trailing: const Icon(Icons.arrow_forward_ios, color: Colors.yellow, size: 16), onTap: () { Navigator.pop(context); openPaystackDeposit(500); }),
+            ListTile(title: const Text('Deposit ₦1000', style: TextStyle(color: Colors.white)), trailing: const Icon(Icons.arrow_forward_ios, color: Colors.yellow, size: 16), onTap: () { Navigator.pop(context); openPaystackDeposit(1000); }),
+            ListTile(title: const Text('Deposit ₦5000', style: TextStyle(color: Colors.white)), trailing: const Icon(Icons.arrow_forward_ios, color: Colors.yellow, size: 16), onTap: () { Navigator.pop(context); openPaystackDeposit(5000); }),
+            const SizedBox(height: 8),
+            const Text('Secured by Paystack - UCHA VENDOLLS ENTERPRISES', style: TextStyle(color: Colors.white54, fontSize: 12)),
+          ],
+        ),
+      ),
+    );
+  }
+
   List<Widget> historyWidgets() {
     List<Widget> list = [];
     for (int i = history.length - 1; i >= 0; i--) {
@@ -69,6 +116,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     return list;
   }
+
   @override
   Widget build(BuildContext context) {
     Widget adWidget = const SizedBox(height: 1);
@@ -105,7 +153,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     ),
-                    ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.green), onPressed: openWebWallet, child: const Text('Deposit')),
+                    ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.green), onPressed: showDepositSheet, child: const Text('Deposit')),
                     const SizedBox(width: 8),
                     ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.yellow, foregroundColor: Colors.black), onPressed: openWebWallet, child: const Text('Withdraw')),
                   ],
@@ -156,6 +204,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Column(children: historyWidgets()),
               const SizedBox(height: 16),
               const Text('WEBSITE VERSION - REAL MONEY WALLET', style: TextStyle(color: Colors.white70)),
+              const Text('Paystack Secured - UCHA VENDOLLS ENTERPRISES', style: TextStyle(color: Colors.white70)),
               const Text('Build 2 Version 2.7', style: TextStyle(color: Colors.white70)),
               adWidget,
             ],
