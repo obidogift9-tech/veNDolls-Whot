@@ -1,4 +1,4 @@
-name: veNDolls_whot
+name: vendolls_whot
 description: "veNDolls-Whot Real Naija Whot 64 Cards"
 publish_to: "none"
 version: 1.0.0+1
@@ -22,4 +22,4 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-◦ assets/ 
+◦ assets/
