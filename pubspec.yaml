@@ -23,7 +23,7 @@ flutter:
   uses-material-design: true
   assets:
     - icon.png
-    - board.png
+        - assets/board.png
 
 flutter_launcher_icons:
   android: true
