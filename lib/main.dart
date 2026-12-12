@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
@@ -11,75 +10,64 @@ void main() async {
   runApp(const VendollsWhotApp());
 }
 
-class WhotCard {
-  final int number; final String suit;
-  const WhotCard(this.number, this.suit);
-  bool get isWhot => number == 20;
-}
-
-class VendollsWhotApp extends StatelessWidget {
-  const VendollsWhotApp({super.key});
-  @override Widget build(BuildContext context) {
-    return MaterialApp(debugShowCheckedModeBanner: false, title: 'veNDolls-Whot', theme: ThemeData.dark(), home: const HomeScreen());
-  }
-}
+class WhotCard { final int number; final String suit; const WhotCard(this.number, this.suit); bool get isWhot => number == 20; }
+class VendollsWhotApp extends StatelessWidget { const VendollsWhotApp({super.key}); @override Widget build(BuildContext context) { return MaterialApp(debugShowCheckedModeBanner: false, title: 'veNDolls-Whot', theme: ThemeData.dark(), home: const HomeScreen()); } }
 
 class HomeScreen extends StatefulWidget { const HomeScreen({super.key}); @override State<HomeScreen> createState() => _HomeScreenState(); }
 class _HomeScreenState extends State<HomeScreen> {
-  int wallet = 1000; int stake = 0; BannerAd? ad;
+  int wallet = 1000; int stake = 0; int wins = 1; List<String> history = ['Computer won - Stake 0', 'You won - Stake 0']; BannerAd? ad;
   @override void initState() { super.initState(); ad = BannerAd(adUnitId: 'ca-app-pub-3940256099942544/6300978111', size: AdSize.banner, request: const AdRequest(), listener: BannerAdListener(onAdLoaded: (_) => setState(() {})))..load(); }
   @override void dispose() { ad?.dispose(); super.dispose(); }
   @override Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF0B3D2E),
-      body: SafeArea(child: Column(children: [
-        const SizedBox(height: 20),
-        const Text('veNDolls-Whot', style: TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: Color(0xFFFFD700))),
-        const Text('Real Naija Whot', style: TextStyle(color: Colors.white70, fontSize: 16)),
-        const SizedBox(height: 20),
-        const Text('WEBSITE VERSION - REAL MONEY WALLET', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
-        Text('Wallet ₦$wallet', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Colors.yellow)),
-        const SizedBox(height: 12),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          ElevatedButton(onPressed: () => setState(() => wallet += 1000), child: const Text('Deposit')),
-          const SizedBox(width: 12),
-          ElevatedButton(onPressed: () => setState(() => wallet = max(0, wallet - 100)), child: const Text('Withdraw')),
-        ]),
-        const SizedBox(height: 20),
-        const Text('Choose Stake', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
-        const SizedBox(height: 8),
-        Wrap(spacing: 8, children: [0,100,500,1000].map((s) => ChoiceChip(label: Text(s==0?'FREE':'₦$s'), selected: stake==s, onSelected: (_) => setState(() => stake=s))).toList()),
-        const Spacer(),
-        ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.yellow, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 16)), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => GameScreen(stake: stake, onWin: (w) => setState(() => wallet += w)))), child: const Text('TAP TO PLAY NOW', style: TextStyle(fontWeight: FontWeight.w900))),
-        const SizedBox(height: 8), const Text('Build 2 Version 2.7', style: TextStyle(color: Colors.white70)),
-        if (ad != null) SizedBox(height: 50, child: AdWidget(ad: ad!)),
+    return Scaffold(backgroundColor: Colors.black, body: SafeArea(child: SingleChildScrollView(child: Column(children: [
+      Container(margin: const EdgeInsets.all(6), decoration: BoxDecoration(border: Border.all(color: const Color(0xFFFFD700), width: 3)), child: Image.asset('assets/board.png', fit: BoxFit.cover)),
+      const SizedBox(height: 8),
+      const Text('veNDolls-Whot', style: TextStyle(fontSize: 36, fontWeight: FontWeight.w900, color: Color(0xFFFFD700))),
+      const Text('Real Naija Whot - 64 Cards', style: TextStyle(color: Colors.white70, fontSize: 16)),
+      const SizedBox(height: 16),
+      Container(margin: const EdgeInsets.symmetric(horizontal: 16), padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: const Color(0xFF222222), borderRadius: BorderRadius.circular(16)), child: Row(children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('Wallet', style: TextStyle(color: Colors.white70)), Text('₦$wallet', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white))])),
+        ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.green), onPressed: () => setState(() => wallet += 1000), child: const Text('Deposit')),
+        const SizedBox(width: 8),
+        ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.yellow, foregroundColor: Colors.black), onPressed: () => setState(() => wallet = max(0, wallet - 100)), child: const Text('Withdraw')),
       ])),
-    );
+      const SizedBox(height: 16),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [0,100,500,1000].map((s) => ChoiceChip(label: Text(s==0?'FREE':'₦$s'), selected: stake==s, selectedColor: Colors.yellow, onSelected: (_) => setState(() => stake=s))).toList()),
+      const SizedBox(height: 16),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: SizedBox(width: double.infinity, child: ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.yellow, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 16)), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => GameScreen(stake: stake, onResult: (youWon, st) { setState(() { if (youWon) { wins++; wallet += st; history.add('You won - Stake $st'); } else { history.add('Computer won - Stake $st'); } }); })), child: const Text('TAP TO PLAY NOW', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18))))),
+      const SizedBox(height: 20),
+      const Text('Leaderboard', style: TextStyle(fontSize: 24, color: Colors.white)),
+      Text('1. You - $wins Wins', style: const TextStyle(color: Colors.white70)),
+      const SizedBox(height: 16),
+      const Text('History', style: TextStyle(fontSize: 24, color: Colors.white)),
+      ...history.reversed.map((h) => Text(h, style: const TextStyle(color: Colors.white70))),
+      const SizedBox(height: 16),
+      const Text('WEBSITE VERSION - REAL MONEY WALLET', style: TextStyle(color: Colors.white70)),
+      const Text('Build 2 Version 2.7', style: TextStyle(color: Colors.white70)),
+      if (ad != null) SizedBox(height: 50, child: AdWidget(ad: ad!)),
+    ])))));
   }
 }
 
-class GameScreen extends StatefulWidget { final int stake; final Function(int) onWin; const GameScreen({super.key, required this.stake, required this.onWin}); @override State<GameScreen> createState() => _GameScreenState(); }
+class GameScreen extends StatefulWidget { final int stake; final Function(bool, int) onResult; const GameScreen({super.key, required this.stake, required this.onResult}); @override State<GameScreen> createState() => _GameScreenState(); }
 class _GameScreenState extends State<GameScreen> {
   final AudioPlayer player = AudioPlayer(); final FlutterTts tts = FlutterTts();
   List<WhotCard> deck=[]; List<WhotCard> playerHand=[]; List<WhotCard> compHand=[];
-  WhotCard top = const WhotCard(1,'Circle'); String currentSuit='Circle'; int currentNumber=1; int pendingDraw=0; bool playerTurn=true; bool gameOver=false; String message='Your turn';
+  WhotCard top = const WhotCard(1,'Circle'); String currentSuit='Circle'; int currentNumber=1; int pendingDraw=0; bool playerTurn=true; bool gameOver=false; String message='Your turn'; bool reported=false;
   @override void initState(){ super.initState(); startGame(); }
   void startGame(){
     deck=[];
     for (var suit in ['Circle','Triangle','Cross','Square','Star']) { for (int n=1;n<=14;n++){ if(n==6||n==9) continue; deck.add(WhotCard(n,suit)); } }
     for(int i=0;i<5;i++) deck.add(const WhotCard(20,'Whot'));
-    deck.shuffle();
-    playerHand=[for(int i=0;i<4;i++) deck.removeLast()];
-    compHand=[for(int i=0;i<4;i++) deck.removeLast()];
-    top=deck.removeLast();
-    while(top.number==20||top.number==2||top.number==1||top.number==8||top.number==14){ deck.insert(0,top); deck.shuffle(); top=deck.removeLast(); }
-    currentSuit=top.suit; currentNumber=top.number; message='First card: $currentNumber $currentSuit. Your turn';
+    deck.shuffle(); playerHand=[for(int i=0;i<4;i++) deck.removeLast()]; compHand=[for(int i=0;i<4;i++) deck.removeLast()];
+    top=deck.removeLast(); while(top.number==20||top.number==2||top.number==1||top.number==8||top.number==14){ deck.insert(0,top); deck.shuffle(); top=deck.removeLast(); }
+    currentSuit=top.suit; currentNumber=top.number; message='Follow $currentSuit or $currentNumber';
   }
   Color suitColor(String s){ if(s=='Circle') return Colors.red; if(s=='Triangle') return Colors.blue; if(s=='Cross') return Colors.black87; if(s=='Square') return Colors.green; if(s=='Star') return Colors.orange; return Colors.purple; }
   Future<void> ruleSound(String t) async { try{ await player.play(AssetSource('sounds/ding.mp3')); }catch(_){} try{ await tts.setSpeechRate(0.9); await tts.speak(t); }catch(_){} }
   Future<void> clickSound() async { try{ await player.play(AssetSource('sounds/click.mp3')); }catch(_){} }
   bool canPlay(WhotCard c){ if(pendingDraw>0) return c.number==2; if(c.isWhot) return true; return c.suit==currentSuit || c.number==currentNumber; }
-  void checkWin(){ if(playerHand.isEmpty){ gameOver=true; message='You win!'; widget.onWin(widget.stake); ruleSound('You win'); } if(compHand.isEmpty){ gameOver=true; message='Computer wins'; ruleSound('Computer wins'); } }
+  void checkWin(){ if(!reported){ if(playerHand.isEmpty){ gameOver=true; reported=true; message='You win!'; ruleSound('You win'); widget.onResult(true, widget.stake); } if(compHand.isEmpty){ gameOver=true; reported=true; message='Computer wins'; ruleSound('Computer wins'); widget.onResult(false, widget.stake); } } }
   void applyRule(WhotCard c, bool byPlayer){
     if(c.number==1){ message='Hold On - play again'; ruleSound('Hold On, play again'); if(byPlayer){ playerTurn=true; } else { playerTurn=false; Future.delayed(const Duration(seconds:1), computerTurn); } return; }
     if(c.number==2){ pendingDraw+=2; message='Pick Two - next player must pick $pendingDraw or play 2'; ruleSound('Pick Two'); playerTurn=!byPlayer; if(!playerTurn) Future.delayed(const Duration(seconds:1), computerTurn); return; }
@@ -94,8 +82,7 @@ class _GameScreenState extends State<GameScreen> {
     if(!canPlay(c)){ setState(()=>message=pendingDraw>0?'You must play 2 or draw $pendingDraw':'Follow $currentSuit or $currentNumber'); return; }
     clickSound();
     setState((){ playerHand.remove(c); top=c; currentNumber=c.number; if(!c.isWhot) currentSuit=c.suit; if(c.number!=2) pendingDraw=0; if(playerHand.length==2) message='Semi last card - 2 cards left'; if(playerHand.length==1) message='Last card - 1 card left'; });
-    checkWin(); if(gameOver){ setState((){}); return; }
-    applyRule(c,true); setState((){});
+    checkWin(); if(gameOver){ setState((){}); return; } applyRule(c,true); setState((){});
   }
   void drawCard(){
     if(!playerTurn||gameOver) return; clickSound();
@@ -107,46 +94,26 @@ class _GameScreenState extends State<GameScreen> {
     WhotCard? pick; for(var c in compHand){ if(canPlay(c)){ pick=c; break; } }
     if(pick==null){ setState((){ if(pendingDraw>0){ for(int i=0;i<pendingDraw&&deck.isNotEmpty;i++) compHand.add(deck.removeLast()); message='Computer draws $pendingDraw'; pendingDraw=0; } else { if(deck.isNotEmpty) compHand.add(deck.removeLast()); message='Computer draws one'; } playerTurn=true; }); return; }
     setState((){ compHand.remove(pick); top=pick!; currentNumber=pick.number; if(!pick.isWhot) currentSuit=pick.suit; if(pick.number!=2) pendingDraw=0; if(compHand.length==2) message='Computer: Semi last card'; if(compHand.length==1) message='Computer: Last card'; });
-    checkWin(); if(gameOver){ setState((){}); return; }
-    applyRule(pick,false); setState((){});
+    checkWin(); if(gameOver){ setState((){}); return; } applyRule(pick,false); setState((){});
   }
   Widget shapeCard(WhotCard c, {bool playable=false, VoidCallback? onTap}){
     final col = c.isWhot ? Colors.black87 : suitColor(c.suit);
-    return GestureDetector(onTap: onTap, child: Container(width: 68, height: 92, margin: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: playable?Colors.yellow:Colors.black26, width: playable?3:1)),
+    return GestureDetector(onTap: onTap, child: Container(width: 68, height: 92, margin: const EdgeInsets.all(4), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: playable?Colors.yellow:Colors.black26, width: playable?3:1)),
       child: c.isWhot ? Column(mainAxisAlignment: MainAxisAlignment.center, children: const [Text('WHOT', style: TextStyle(fontWeight: FontWeight.w900, color: Colors.black)), Text('20', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Colors.black)), Text('★', style: TextStyle(color: Colors.black))])
-      : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Text('${c.number}', style: const TextStyle(fontSize: 10, color: Colors.black87)),
-        Container(width: 42, height: 42, alignment: Alignment.center, decoration: BoxDecoration(color: col, shape: c.suit=='Circle'||c.suit=='Star' ? BoxShape.circle : BoxShape.rectangle, borderRadius: c.suit=='Square' ? BorderRadius.circular(4) : null), child: Text('${c.number}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white))),
-        Text(c.suit, style: const TextStyle(fontSize: 10, color: Colors.black87)),
-      ])));
+      : Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text('${c.number}', style: const TextStyle(fontSize: 10, color: Colors.black87)), Container(width: 42, height: 42, alignment: Alignment.center, decoration: BoxDecoration(color: col, shape: c.suit=='Circle'||c.suit=='Star' ? BoxShape.circle : BoxShape.rectangle), child: Text('${c.number}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white))), Text(c.suit, style: const TextStyle(fontSize: 10, color: Colors.black87))])));
   }
   Widget backCard(){ return Container(width: 68, height: 92, margin: const EdgeInsets.all(4), decoration: BoxDecoration(color: Colors.blueGrey, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white)), alignment: Alignment.center, child: const Text('WHOT', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))); }
   @override Widget build(BuildContext context){
     return Scaffold(backgroundColor: const Color(0xFF0B3D2E), appBar: AppBar(title: Text('Stake ₦${widget.stake}'), backgroundColor: Colors.black87),
     body: Column(children: [
-      // COMPUTER - TOP
-      Container(width: double.infinity, padding: const EdgeInsets.all(8), color: playerTurn?Colors.black26:Colors.yellow.withOpacity(0.25), child: Column(children: [
-        Text('COMPUTER  •  ${compHand.length} cards  ${!playerTurn ? '◀ PLAYING NOW' : ''}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: compHand.map((_) => backCard()).toList()),
-      ])),
-      // WHO IS PLAYING - MIDDLE
+      Container(width: double.infinity, padding: const EdgeInsets.all(8), child: Column(children: [Text('COMPUTER  •  ${compHand.length} cards', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)), Row(mainAxisAlignment: MainAxisAlignment.center, children: compHand.map((_) => backCard()).toList())])),
       Container(padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 14), decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(20)), child: Text(playerTurn ? '▶ YOUR TURN' : '▶ COMPUTER TURN', style: const TextStyle(color: Colors.yellow, fontWeight: FontWeight.w900))),
       Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
       Text('Must follow: $currentSuit / $currentNumber ${pendingDraw>0 ? '| Pick $pendingDraw' : ''} | Market: ${deck.length}', style: const TextStyle(color: Colors.white70)),
       const SizedBox(height: 8),
-      // TABLE - MIDDLE
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        GestureDetector(onTap: drawCard, child: Container(width: 68, height: 92, decoration: BoxDecoration(color: Colors.blueGrey, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white)), alignment: Alignment.center, child: const Text('MARKET\nDraw', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)))),
-        const SizedBox(width: 16), shapeCard(top),
-      ]),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [GestureDetector(onTap: drawCard, child: Container(width: 68, height: 92, decoration: BoxDecoration(color: Colors.blueGrey, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white)), alignment: Alignment.center, child: const Text('MARKET\nDraw', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)))), const SizedBox(width: 16), shapeCard(top)]),
       const Spacer(),
-      // YOU - BOTTOM
-      Container(width: double.infinity, padding: const EdgeInsets.all(8), color: playerTurn?Colors.yellow.withOpacity(0.25):Colors.black26, child: Column(children: [
-        Text('YOU  •  ${playerHand.length} cards  ${playerTurn ? '◀ PLAYING NOW' : ''}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-        const Text('Your cards - tap to play', style: TextStyle(color: Colors.white70, fontSize: 12)),
-        SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: playerHand.map((c) => shapeCard(c, playable: playerTurn && canPlay(c), onTap: () => playCard(c))).toList())),
-      ])),
+      Container(width: double.infinity, padding: const EdgeInsets.all(8), color: playerTurn?Colors.yellow.withOpacity(0.25):Colors.black26, child: Column(children: [Text('YOU  •  ${playerHand.length} cards  ${playerTurn ? '◀ PLAYING NOW' : ''}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)), const Text('Your cards - tap to play', style: TextStyle(color: Colors.white70, fontSize: 12)), SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: playerHand.map((c) => shapeCard(c, playable: playerTurn && canPlay(c), onTap: () => playCard(c))).toList()))])),
       if(gameOver) ElevatedButton(onPressed: ()=>Navigator.pop(context), child: const Text('Back to Dashboard')),
       const SizedBox(height: 8),
     ]));
