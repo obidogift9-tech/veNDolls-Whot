@@ -246,17 +246,60 @@ class _GameScreenState extends State<GameScreen> {
     startGame();
   }
 
-  void startGame() {
-    deck = [];
+  List<WhotCard> fullDeck() {
+    List<WhotCard> d = [];
     for (var suit in ['Circle', 'Triangle', 'Cross', 'Square', 'Star']) {
       for (int n = 1; n <= 14; n++) {
         if (n == 6 || n == 9) continue;
-        deck.add(WhotCard(n, suit));
+        d.add(WhotCard(n, suit));
       }
     }
     for (int i = 0; i < 5; i++) {
-      deck.add(const WhotCard(20, 'Whot'));
+      d.add(const WhotCard(20, 'Whot'));
     }
+    return d;
+  }
+
+  bool sameCard(WhotCard a, WhotCard b) {
+    return a.number == b.number && a.suit == b.suit;
+  }
+
+  // FIX FOR MARKET FINISH: reshuffle new market when deck is empty
+  void ensureDeck() {
+    if (deck.isNotEmpty) return;
+    List<WhotCard> all = fullDeck();
+    List<WhotCard> used = [...playerHand, ...compHand, top];
+    List<WhotCard> fresh = [];
+    for (var c in all) {
+      int countInUsed = used.where((u) => sameCard(u, c)).length;
+      int countInFresh = fresh.where((u) => sameCard(u, c)).length;
+      int totalNeed = all.where((u) => sameCard(u, c)).length;
+      if (countInUsed + countInFresh < totalNeed) {
+        fresh.add(c);
+      }
+    }
+    // Remove duplicates logic: keep only cards not in hands/top, up to correct count
+    // Simpler: rebuild fresh as all cards minus one copy per used card
+    fresh = [];
+    List<WhotCard> remaining = List.from(all);
+    for (var u in used) {
+      for (int i = 0; i < remaining.length; i++) {
+        if (sameCard(remaining[i], u)) {
+          remaining.removeAt(i);
+          break;
+        }
+      }
+    }
+    fresh = remaining;
+    fresh.shuffle();
+    deck = fresh;
+    if (deck.isNotEmpty) {
+      message = 'Market finish - new market reshuffled!';
+    }
+  }
+
+  void startGame() {
+    deck = fullDeck();
     deck.shuffle();
     playerHand = [for (int i = 0; i < 4; i++) deck.removeLast()];
     compHand = [for (int i = 0; i < 4; i++) deck.removeLast()];
@@ -349,10 +392,12 @@ class _GameScreenState extends State<GameScreen> {
       message = 'General Market - every other player draws one';
       ruleSound('General Market');
       if (byPlayer) {
+        ensureDeck();
         if (deck.isNotEmpty) compHand.add(deck.removeLast());
         playerTurn = false;
         Future.delayed(const Duration(seconds: 1), computerTurn);
       } else {
+        ensureDeck();
         if (deck.isNotEmpty) playerHand.add(deck.removeLast());
         playerTurn = true;
       }
@@ -431,16 +476,21 @@ class _GameScreenState extends State<GameScreen> {
   void drawCard() {
     if (!playerTurn || gameOver) return;
     clickSound();
+    ensureDeck();
     setState(() {
-      if (pendingDraw > 0) {
+      if (deck.isEmpty) {
+        message = 'Market finish - pass, no card to draw';
+        playerTurn = false;
+      } else if (pendingDraw > 0) {
         for (int i = 0; i < pendingDraw && deck.isNotEmpty; i++) playerHand.add(deck.removeLast());
         message = 'You draw $pendingDraw';
         pendingDraw = 0;
+        playerTurn = false;
       } else {
-        if (deck.isNotEmpty) playerHand.add(deck.removeLast());
+        playerHand.add(deck.removeLast());
         message = 'You draw one';
+        playerTurn = false;
       }
-      playerTurn = false;
     });
     Future.delayed(const Duration(seconds: 1), computerTurn);
   }
@@ -455,13 +505,19 @@ class _GameScreenState extends State<GameScreen> {
       }
     }
     if (pick == null) {
+      ensureDeck();
       setState(() {
+        if (deck.isEmpty) {
+          message = 'Market finish - Computer pass';
+          playerTurn = true;
+          return;
+        }
         if (pendingDraw > 0) {
           for (int i = 0; i < pendingDraw && deck.isNotEmpty; i++) compHand.add(deck.removeLast());
           message = 'Computer draws $pendingDraw';
           pendingDraw = 0;
         } else {
-          if (deck.isNotEmpty) compHand.add(deck.removeLast());
+          compHand.add(deck.removeLast());
           message = 'Computer draws one';
         }
         playerTurn = true;
