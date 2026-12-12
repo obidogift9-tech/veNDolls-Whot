@@ -178,13 +178,17 @@ class WhotShapePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()..color = color..style = PaintingStyle.fill;
+    final outline = Paint()..color = Colors.black.withOpacity(0.25)..style = PaintingStyle.stroke..strokeWidth = 1;
     final cx = size.width / 2;
     final cy = size.height / 2;
     final r = size.width / 2;
     if (suit == 'Circle') {
       canvas.drawCircle(Offset(cx, cy), r, paint);
+      canvas.drawCircle(Offset(cx, cy), r, outline);
+      canvas.drawCircle(Offset(cx, cy), r * 0.55, Paint()..color = Colors.white.withOpacity(0.25)..style = PaintingStyle.fill);
     } else if (suit == 'Square') {
-      canvas.drawRRect(RRect.fromLTRBR(2, 2, size.width - 2, size.height - 2, const Radius.circular(4)), paint);
+      canvas.drawRRect(RRect.fromLTRBR(2, 2, size.width - 2, size.height - 2, const Radius.circular(6)), paint);
+      canvas.drawRRect(RRect.fromLTRBR(6, 6, size.width - 6, size.height - 6, const Radius.circular(4)), Paint()..color = Colors.white.withOpacity(0.22)..style = PaintingStyle.fill);
     } else if (suit == 'Triangle') {
       final path = Path();
       path.moveTo(cx, 2);
@@ -192,10 +196,11 @@ class WhotShapePainter extends CustomPainter {
       path.lineTo(2, size.height - 2);
       path.close();
       canvas.drawPath(path, paint);
+      canvas.drawPath(path, outline);
     } else if (suit == 'Cross') {
-      final w = size.width * 0.30;
-      canvas.drawRect(Rect.fromLTWH(cx - w / 2, 2, w, size.height - 4), paint);
-      canvas.drawRect(Rect.fromLTWH(2, cy - w / 2, size.width - 4, w), paint);
+      final w = size.width * 0.32;
+      canvas.drawRRect(RRect.fromLTRBR(cx - w / 2, 2, cx + w / 2, size.height - 2, const Radius.circular(4)), paint);
+      canvas.drawRRect(RRect.fromLTRBR(2, cy - w / 2, size.width - 2, cy + w / 2, const Radius.circular(4)), paint);
     } else if (suit == 'Star') {
       final path = Path();
       for (int i = 0; i < 10; i++) {
@@ -211,6 +216,8 @@ class WhotShapePainter extends CustomPainter {
       }
       path.close();
       canvas.drawPath(path, paint);
+      canvas.drawPath(path, outline);
+      canvas.drawCircle(Offset(cx, cy), r * 0.22, Paint()..color = Colors.white.withOpacity(0.35)..style = PaintingStyle.fill);
     }
   }
   @override
@@ -264,23 +271,10 @@ class _GameScreenState extends State<GameScreen> {
     return a.number == b.number && a.suit == b.suit;
   }
 
-  // FIX FOR MARKET FINISH: reshuffle new market when deck is empty
   void ensureDeck() {
     if (deck.isNotEmpty) return;
     List<WhotCard> all = fullDeck();
     List<WhotCard> used = [...playerHand, ...compHand, top];
-    List<WhotCard> fresh = [];
-    for (var c in all) {
-      int countInUsed = used.where((u) => sameCard(u, c)).length;
-      int countInFresh = fresh.where((u) => sameCard(u, c)).length;
-      int totalNeed = all.where((u) => sameCard(u, c)).length;
-      if (countInUsed + countInFresh < totalNeed) {
-        fresh.add(c);
-      }
-    }
-    // Remove duplicates logic: keep only cards not in hands/top, up to correct count
-    // Simpler: rebuild fresh as all cards minus one copy per used card
-    fresh = [];
     List<WhotCard> remaining = List.from(all);
     for (var u in used) {
       for (int i = 0; i < remaining.length; i++) {
@@ -290,9 +284,8 @@ class _GameScreenState extends State<GameScreen> {
         }
       }
     }
-    fresh = remaining;
-    fresh.shuffle();
-    deck = fresh;
+    remaining.shuffle();
+    deck = remaining;
     if (deck.isNotEmpty) {
       message = 'Market finish - new market reshuffled!';
     }
@@ -542,8 +535,56 @@ class _GameScreenState extends State<GameScreen> {
     setState(() {});
   }
 
+  // BEAUTIFUL WHOT CARD - gold, rich, classic
+  Widget whotCardWidget() {
+    return Container(
+      width: 64,
+      height: 90,
+      margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFF8DC), Colors.white, Color(0xFFFFEFB5)]),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Color(0xFFFFD700), width: 2.5),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.45), blurRadius: 5, offset: const Offset(0, 3))],
+      ),
+      child: Column(
+        children: [
+          const Text('★ WHOT ★', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: Color(0xFFB8860B), letterSpacing: 0.5)),
+          const SizedBox(height: 1),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(10), border: Border.all(color: Color(0xFFFFD700))),
+            child: const Text('20', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFFFFD700))),
+          ),
+          const SizedBox(height: 3),
+          SizedBox(
+            height: 36,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned(top: 0, child: SizedBox(width: 14, height: 14, child: CustomPaint(painter: WhotShapePainter('Circle', Colors.red)))),
+                Positioned(bottom: 0, left: 2, child: SizedBox(width: 14, height: 14, child: CustomPaint(painter: WhotShapePainter('Square', Colors.green)))),
+                Positioned(bottom: 0, right: 2, child: SizedBox(width: 14, height: 14, child: CustomPaint(painter: WhotShapePainter('Triangle', Colors.blue)))),
+                Positioned(left: 0, top: 12, child: SizedBox(width: 13, height: 13, child: CustomPaint(painter: WhotShapePainter('Cross', Colors.black87)))),
+                Positioned(right: 0, top: 12, child: SizedBox(width: 13, height: 13, child: CustomPaint(painter: WhotShapePainter('Star', Colors.orange)))),
+                Container(width: 16, height: 16, decoration: const BoxDecoration(color: Colors.black, shape: BoxShape.circle), alignment: Alignment.center, child: const Text('W', style: TextStyle(color: Color(0xFFFFD700), fontSize: 10, fontWeight: FontWeight.w900))),
+              ],
+            ),
+          ),
+          const Spacer(),
+          const Text('CALL ANY SHAPE', style: TextStyle(fontSize: 6, fontWeight: FontWeight.bold, color: Colors.black54)),
+          const Text('veNDolls', style: TextStyle(fontSize: 7, fontWeight: FontWeight.w900, color: Color(0xFFB8860B))),
+        ],
+      ),
+    );
+  }
+
   Widget shapeCard(WhotCard c, {bool playable = false, VoidCallback? onTap}) {
-    final col = c.isWhot ? Colors.black87 : suitColor(c.suit);
+    if (c.isWhot) {
+      return GestureDetector(onTap: onTap, child: whotCardWidget());
+    }
+    final col = suitColor(c.suit);
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -552,50 +593,41 @@ class _GameScreenState extends State<GameScreen> {
         margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: playable ? Colors.yellow : Colors.black, width: playable ? 3 : 1),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Colors.white, Color(0xFFFFF8E1)]),
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: playable ? Colors.yellow : Colors.black87, width: playable ? 3 : 1.2),
           boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.4), blurRadius: 4, offset: const Offset(0, 2))],
         ),
-        child: c.isWhot
-            ? Column(
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Text('${c.number}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.black)),
+                const SizedBox(width: 2),
+                SizedBox(width: 11, height: 11, child: CustomPaint(painter: WhotShapePainter(c.suit, col))),
+                const Spacer(),
+                Text('${c.number}', style: const TextStyle(fontSize: 8, color: Colors.black45)),
+              ],
+            ),
+            Expanded(
+              child: Stack(
+                alignment: Alignment.center,
                 children: [
-                  const Text('WHOT', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Colors.black)),
-                  const SizedBox(height: 2),
-                  const Text('20', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Colors.black)),
-                  const SizedBox(height: 2),
-                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [SizedBox(width: 12, height: 12, child: CustomPaint(painter: WhotShapePainter('Circle', Colors.red))), const SizedBox(width: 2), SizedBox(width: 12, height: 12, child: CustomPaint(painter: WhotShapePainter('Triangle', Colors.blue))), const SizedBox(width: 2), SizedBox(width: 12, height: 12, child: CustomPaint(painter: WhotShapePainter('Cross', Colors.black))), const SizedBox(width: 2), SizedBox(width: 12, height: 12, child: CustomPaint(painter: WhotShapePainter('Square', Colors.green))), const SizedBox(width: 2), SizedBox(width: 12, height: 12, child: CustomPaint(painter: WhotShapePainter('Star', Colors.orange)))]),
-                  const Spacer(),
-                  const Text('WHOT', style: TextStyle(fontSize: 8, color: Colors.black)),
-                ],
-              )
-            : Column(
-                children: [
-                  Row(
-                    children: [
-                      Text('${c.number}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black)),
-                      const SizedBox(width: 2),
-                      SizedBox(width: 10, height: 10, child: CustomPaint(painter: WhotShapePainter(c.suit, col))),
-                    ],
-                  ),
-                  Expanded(
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        SizedBox(width: 46, height: 46, child: CustomPaint(painter: WhotShapePainter(c.suit, col))),
-                        Text('${c.number}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black, blurRadius: 2)])),
-                      ],
-                    ),
-                  ),
-                  Text(c.suit, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.black)),
+                  Container(width: 50, height: 50, decoration: BoxDecoration(shape: BoxShape.circle, color: col.withOpacity(0.12))),
+                  SizedBox(width: 46, height: 46, child: CustomPaint(painter: WhotShapePainter(c.suit, col))),
+                  Text('${c.number}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black, blurRadius: 3)])),
                 ],
               ),
+            ),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1), decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(8)), child: Text(c.suit.toUpperCase(), style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: Colors.white))),
+          ],
+        ),
       ),
     );
   }
 
   Widget backCard() {
-    return Container(width: 62, height: 88, margin: const EdgeInsets.symmetric(horizontal: 3), decoration: BoxDecoration(color: Colors.blueGrey, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white)), alignment: Alignment.center, child: const Text('WHOT', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)));
+    return Container(width: 62, height: 88, margin: const EdgeInsets.symmetric(horizontal: 3), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF1A237E), Color(0xFF283593)]), borderRadius: BorderRadius.circular(9), border: Border.all(color: Color(0xFFFFD700))), alignment: Alignment.center, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: const [Text('veNDolls', style: TextStyle(color: Color(0xFFFFD700), fontSize: 8, fontWeight: FontWeight.bold)), Text('WHOT', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)), Text('★', style: TextStyle(color: Color(0xFFFFD700)))])));
   }
 
   @override
@@ -624,7 +656,7 @@ class _GameScreenState extends State<GameScreen> {
             children: [
               GestureDetector(
                 onTap: drawCard,
-                child: Container(width: 62, height: 88, decoration: BoxDecoration(color: Colors.blueGrey, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white)), alignment: Alignment.center, child: const Text('MARKET\nDraw', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                child: Container(width: 62, height: 88, decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF1A237E), Color(0xFF283593)]), borderRadius: BorderRadius.circular(9), border: Border.all(color: Colors.white)), alignment: Alignment.center, child: const Text('MARKET\nDraw', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
               ),
               const SizedBox(width: 12),
               shapeCard(top),
