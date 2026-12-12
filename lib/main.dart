@@ -43,7 +43,6 @@ class _HomeScreenState extends State<HomeScreen> {
   int wins = 1;
   List<String> history = ['Computer won - Stake 0', 'You won - Stake 0'];
   BannerAd? ad;
-
   @override
   void initState() {
     super.initState();
@@ -54,18 +53,15 @@ class _HomeScreenState extends State<HomeScreen> {
       listener: BannerAdListener(onAdLoaded: (_) => setState(() {})),
     )..load();
   }
-
   @override
   void dispose() {
     ad?.dispose();
     super.dispose();
   }
-
   Future<void> openWebWallet() async {
     final uri = Uri.parse('https://ludokingsafari.mtai.live');
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
-
   List<Widget> historyWidgets() {
     List<Widget> list = [];
     for (int i = history.length - 1; i >= 0; i--) {
@@ -73,7 +69,6 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     return list;
   }
-
   @override
   Widget build(BuildContext context) {
     Widget adWidget = const SizedBox(height: 1);
@@ -246,13 +241,11 @@ class _GameScreenState extends State<GameScreen> {
   bool gameOver = false;
   String message = 'Your turn';
   bool reported = false;
-
   @override
   void initState() {
     super.initState();
     startGame();
   }
-
   List<WhotCard> fullDeck() {
     List<WhotCard> d = [];
     for (var suit in ['Circle', 'Triangle', 'Cross', 'Square', 'Star']) {
@@ -266,11 +259,9 @@ class _GameScreenState extends State<GameScreen> {
     }
     return d;
   }
-
   bool sameCard(WhotCard a, WhotCard b) {
     return a.number == b.number && a.suit == b.suit;
   }
-
   void ensureDeck() {
     if (deck.isNotEmpty) return;
     List<WhotCard> all = fullDeck();
@@ -290,7 +281,6 @@ class _GameScreenState extends State<GameScreen> {
       message = 'Market finish - new market reshuffled!';
     }
   }
-
   void startGame() {
     deck = fullDeck();
     deck.shuffle();
@@ -306,7 +296,6 @@ class _GameScreenState extends State<GameScreen> {
     currentNumber = top.number;
     message = 'Follow $currentSuit or $currentNumber';
   }
-
   Color suitColor(String s) {
     if (s == 'Circle') return Colors.red;
     if (s == 'Triangle') return Colors.blue;
@@ -315,22 +304,18 @@ class _GameScreenState extends State<GameScreen> {
     if (s == 'Star') return Colors.orange;
     return Colors.purple;
   }
-
   Future<void> ruleSound(String t) async {
     try { await player.play(AssetSource('sounds/ding.mp3')); } catch (_) {}
     try { await tts.setSpeechRate(0.9); await tts.speak(t); } catch (_) {}
   }
-
   Future<void> clickSound() async {
     try { await player.play(AssetSource('sounds/click.mp3')); } catch (_) {}
   }
-
   bool canPlay(WhotCard c) {
     if (pendingDraw > 0) return c.number == 2;
     if (c.isWhot) return true;
     return c.suit == currentSuit || c.number == currentNumber;
   }
-
   void checkWin() {
     if (!reported) {
       if (playerHand.isEmpty) {
@@ -349,7 +334,6 @@ class _GameScreenState extends State<GameScreen> {
       }
     }
   }
-
   void applyRule(WhotCard c, bool byPlayer) {
     if (c.number == 1) {
       message = 'Hold On - play again';
@@ -411,7 +395,6 @@ class _GameScreenState extends State<GameScreen> {
     playerTurn = !byPlayer;
     if (!playerTurn) Future.delayed(const Duration(seconds: 1), computerTurn);
   }
-
   void chooseSuit() {
     showDialog(
       context: context,
@@ -431,7 +414,6 @@ class _GameScreenState extends State<GameScreen> {
       ),
     );
   }
-
   void pickSuit(String s) {
     currentSuit = s;
     message = 'Whot - You called $s';
@@ -440,7 +422,6 @@ class _GameScreenState extends State<GameScreen> {
     setState(() => playerTurn = false);
     Future.delayed(const Duration(seconds: 1), computerTurn);
   }
-
   void playCard(WhotCard c) {
     if (!playerTurn || gameOver) return;
     if (!canPlay(c)) {
@@ -465,7 +446,6 @@ class _GameScreenState extends State<GameScreen> {
     applyRule(c, true);
     setState(() {});
   }
-
   void drawCard() {
     if (!playerTurn || gameOver) return;
     clickSound();
@@ -487,7 +467,6 @@ class _GameScreenState extends State<GameScreen> {
     });
     Future.delayed(const Duration(seconds: 1), computerTurn);
   }
-
   void computerTurn() {
     if (gameOver || playerTurn) return;
     WhotCard? pick;
@@ -534,8 +513,6 @@ class _GameScreenState extends State<GameScreen> {
     applyRule(pick, false);
     setState(() {});
   }
-
-  // BEAUTIFUL WHOT CARD - gold, rich, classic
   Widget whotCardWidget() {
     return Container(
       width: 64,
@@ -579,7 +556,6 @@ class _GameScreenState extends State<GameScreen> {
       ),
     );
   }
-
   Widget shapeCard(WhotCard c, {bool playable = false, VoidCallback? onTap}) {
     if (c.isWhot) {
       return GestureDetector(onTap: onTap, child: whotCardWidget());
@@ -625,11 +601,27 @@ class _GameScreenState extends State<GameScreen> {
       ),
     );
   }
-
   Widget backCard() {
-    return Container(width: 62, height: 88, margin: const EdgeInsets.symmetric(horizontal: 3), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF1A237E), Color(0xFF283593)]), borderRadius: BorderRadius.circular(9), border: Border.all(color: Color(0xFFFFD700))), alignment: Alignment.center, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: const [Text('veNDolls', style: TextStyle(color: Color(0xFFFFD700), fontSize: 8, fontWeight: FontWeight.bold)), Text('WHOT', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)), Text('★', style: TextStyle(color: Color(0xFFFFD700)))])));
+    return Container(
+      width: 62,
+      height: 88,
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [Color(0xFF1A237E), Color(0xFF283593)]),
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: Color(0xFFFFD700)),
+      ),
+      alignment: Alignment.center,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: const [
+          Text('veNDolls', style: TextStyle(color: Color(0xFFFFD700), fontSize: 8, fontWeight: FontWeight.bold)),
+          Text('WHOT', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
+          Text('★', style: TextStyle(color: Color(0xFFFFD700))),
+        ],
+      ),
+    );
   }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
