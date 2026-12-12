@@ -1,21 +1,27 @@
 name: vendolls_whot
-description: "veNDolls-Whot Real Naija Whot 64 Cards"
-publish_to: "none"
-version: 1.0.0+1
+description: veNDolls-Whot Real Naija Whot
+publish_to: none
+version: 2.7.0+2
+
 environment:
-  sdk: ^3.0.0
+  sdk: ">=3.0.0 <4.0.0"
+
 dependencies:
   flutter:
     sdk: flutter
-  google_mobile_ads: ^5.0.0
-  audioplayers: ^6.0.0
+  audioplayers: ^6.1.0
   flutter_tts: ^4.2.0
+  google_mobile_ads: ^5.1.0
+  url_launcher: ^6.3.1
+
 dev_dependencies:
-  flutter_lints: ^3.0.0
-  flutter_launcher_icons: ^0.14.4
   flutter_test:
     sdk: flutter
+  flutter_lints: ^3.0.0
+
 flutter:
   uses-material-design: true
   assets:
-    - assets/
+    - assets/board.png
+    - assets/icon.png
+    - assets/sounds/
