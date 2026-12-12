@@ -1,6 +1,6 @@
 name: vendolls_whot
 description: "veNDolls-Whot Real Naija Whot 64 Cards"
-publish_to: 'none'
+publish_to: "none"
 version: 1.0.0+1
 
 environment:
@@ -22,11 +22,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - icon.png
-        - assets/board.png
-
-flutter_launcher_icons:
-  android: true
-  ios: false
-  image_path: "icon.png"
-  min_sdk_android: 21
+◦ assets/ 
+  flutter_launcher_icons:
+    android: true
+    ios: false
+    image_path: "icon.png"
+    min_sdk_android: 21
