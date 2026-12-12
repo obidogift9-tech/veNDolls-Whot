@@ -23,5 +23,3 @@ flutter:
   uses-material-design: true
   assets:
     - assets/board.png
-    - assets/icon.png
-    - assets/sounds/
