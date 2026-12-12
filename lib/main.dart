@@ -3,6 +3,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -60,6 +61,11 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  Future<void> openWebWallet() async {
+    final uri = Uri.parse('https://ludokingsafari.mtai.live');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
   List<Widget> historyWidgets() {
     List<Widget> list = [];
     for (int i = history.length - 1; i >= 0; i--) {
@@ -104,17 +110,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     ),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
-                      onPressed: () => setState(() => wallet += 1000),
-                      child: const Text('Deposit'),
-                    ),
+                    ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.green), onPressed: openWebWallet, child: const Text('Deposit')),
                     const SizedBox(width: 8),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.yellow, foregroundColor: Colors.black),
-                      onPressed: () => setState(() => wallet = max(0, wallet - 100)),
-                      child: const Text('Withdraw'),
-                    ),
+                    ElevatedButton(style: ElevatedButton.styleFrom(backgroundColor: Colors.yellow, foregroundColor: Colors.black), onPressed: openWebWallet, child: const Text('Withdraw')),
                   ],
                 ),
               ),
@@ -171,6 +169,52 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+}
+
+class WhotShapePainter extends CustomPainter {
+  final String suit;
+  final Color color;
+  WhotShapePainter(this.suit, this.color);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color..style = PaintingStyle.fill;
+    final cx = size.width / 2;
+    final cy = size.height / 2;
+    final r = size.width / 2;
+    if (suit == 'Circle') {
+      canvas.drawCircle(Offset(cx, cy), r, paint);
+    } else if (suit == 'Square') {
+      canvas.drawRRect(RRect.fromLTRBR(2, 2, size.width - 2, size.height - 2, const Radius.circular(4)), paint);
+    } else if (suit == 'Triangle') {
+      final path = Path();
+      path.moveTo(cx, 2);
+      path.lineTo(size.width - 2, size.height - 2);
+      path.lineTo(2, size.height - 2);
+      path.close();
+      canvas.drawPath(path, paint);
+    } else if (suit == 'Cross') {
+      final w = size.width * 0.30;
+      canvas.drawRect(Rect.fromLTWH(cx - w / 2, 2, w, size.height - 4), paint);
+      canvas.drawRect(Rect.fromLTWH(2, cy - w / 2, size.width - 4, w), paint);
+    } else if (suit == 'Star') {
+      final path = Path();
+      for (int i = 0; i < 10; i++) {
+        final angle = -pi / 2 + i * pi / 5;
+        final rad = i.isEven ? r : r * 0.45;
+        final x = cx + rad * cos(angle);
+        final y = cy + rad * sin(angle);
+        if (i == 0) {
+          path.moveTo(x, y);
+        } else {
+          path.lineTo(x, y);
+        }
+      }
+      path.close();
+      canvas.drawPath(path, paint);
+    }
+  }
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class GameScreen extends StatefulWidget {
@@ -447,18 +491,47 @@ class _GameScreenState extends State<GameScreen> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 68,
-        height: 92,
-        margin: const EdgeInsets.all(4),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: playable ? Colors.yellow : Colors.black26, width: playable ? 3 : 1)),
+        width: 62,
+        height: 88,
+        margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: playable ? Colors.yellow : Colors.black, width: playable ? 3 : 1),
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.4), blurRadius: 4, offset: const Offset(0, 2))],
+        ),
         child: c.isWhot
-            ? const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text('WHOT', style: TextStyle(fontWeight: FontWeight.w900, color: Colors.black)), Text('20', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Colors.black)), Text('★', style: TextStyle(color: Colors.black))])
-            : Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+            ? Column(
                 children: [
-                  Text('${c.number}', style: const TextStyle(fontSize: 10, color: Colors.black87)),
-                  Container(width: 42, height: 42, alignment: Alignment.center, decoration: BoxDecoration(color: col, shape: c.suit == 'Circle' || c.suit == 'Star' ? BoxShape.circle : BoxShape.rectangle), child: Text('${c.number}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white))),
-                  Text(c.suit, style: const TextStyle(fontSize: 10, color: Colors.black87)),
+                  const Text('WHOT', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Colors.black)),
+                  const SizedBox(height: 2),
+                  const Text('20', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Colors.black)),
+                  const SizedBox(height: 2),
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [SizedBox(width: 12, height: 12, child: CustomPaint(painter: WhotShapePainter('Circle', Colors.red))), const SizedBox(width: 2), SizedBox(width: 12, height: 12, child: CustomPaint(painter: WhotShapePainter('Triangle', Colors.blue))), const SizedBox(width: 2), SizedBox(width: 12, height: 12, child: CustomPaint(painter: WhotShapePainter('Cross', Colors.black))), const SizedBox(width: 2), SizedBox(width: 12, height: 12, child: CustomPaint(painter: WhotShapePainter('Square', Colors.green))), const SizedBox(width: 2), SizedBox(width: 12, height: 12, child: CustomPaint(painter: WhotShapePainter('Star', Colors.orange)))]),
+                  const Spacer(),
+                  const Text('WHOT', style: TextStyle(fontSize: 8, color: Colors.black)),
+                ],
+              )
+            : Column(
+                children: [
+                  Row(
+                    children: [
+                      Text('${c.number}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black)),
+                      const SizedBox(width: 2),
+                      SizedBox(width: 10, height: 10, child: CustomPaint(painter: WhotShapePainter(c.suit, col))),
+                    ],
+                  ),
+                  Expanded(
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox(width: 46, height: 46, child: CustomPaint(painter: WhotShapePainter(c.suit, col))),
+                        Text('${c.number}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black, blurRadius: 2)])),
+                      ],
+                    ),
+                  ),
+                  Text(c.suit, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Colors.black)),
                 ],
               ),
       ),
@@ -466,7 +539,7 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Widget backCard() {
-    return Container(width: 68, height: 92, margin: const EdgeInsets.all(4), decoration: BoxDecoration(color: Colors.blueGrey, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white)), alignment: Alignment.center, child: const Text('WHOT', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)));
+    return Container(width: 62, height: 88, margin: const EdgeInsets.symmetric(horizontal: 3), decoration: BoxDecoration(color: Colors.blueGrey, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white)), alignment: Alignment.center, child: const Text('WHOT', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)));
   }
 
   @override
@@ -495,22 +568,23 @@ class _GameScreenState extends State<GameScreen> {
             children: [
               GestureDetector(
                 onTap: drawCard,
-                child: Container(width: 68, height: 92, decoration: BoxDecoration(color: Colors.blueGrey, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white)), alignment: Alignment.center, child: const Text('MARKET\nDraw', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                child: Container(width: 62, height: 88, decoration: BoxDecoration(color: Colors.blueGrey, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white)), alignment: Alignment.center, child: const Text('MARKET\nDraw', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 12),
               shapeCard(top),
             ],
           ),
           const Spacer(),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
             color: playerTurn ? Colors.yellow.withOpacity(0.25) : Colors.black26,
             child: Column(
               children: [
                 Text('YOU  •  ${playerHand.length} cards  ${playerTurn ? '◀ PLAYING NOW' : ''}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                 const Text('Your cards - tap to play', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: playerHand.map((c) => shapeCard(c, playable: playerTurn && canPlay(c), onTap: () => playCard(c))).toList())),
+                const SizedBox(height: 4),
+                SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: playerHand.map((c) => shapeCard(c, playable: playerTurn && canPlay(c), onTap: () => playCard(c))).toList())),
               ],
             ),
           ),
