@@ -18,6 +18,7 @@ jobs:
           channel: stable
       - run: flutter pub get
       - run: rm -rf android && flutter create --platforms=android --project-name vendolls_whot .
+      - run: flutter pub run flutter_launcher_icons
       - run: python3 -c "import pathlib; p=pathlib.Path('android/app/src/main/AndroidManifest.xml'); t=p.read_text(); i=t.find('<application'); e=t.find('>',i); t=t[:e+1]+chr(10)+'        <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"ca-app-pub-3940256099942544~3347511713\" />'+t[e+1:]; p.write_text(t)"
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
