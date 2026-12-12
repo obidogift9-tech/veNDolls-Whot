@@ -249,7 +249,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     width: double.infinity,
                     decoration: BoxDecoration(border: Border.all(color: Colors.amber, width: 3)),
                     child: Image.asset(
-                      'assets/icon.png',
+                      'assets/board.png',
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
                         color: Colors.green[900],
